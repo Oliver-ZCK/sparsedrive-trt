@@ -22,7 +22,7 @@ nuScenes val（6019 帧），官方 checkpoint，与官方评测日志逐项对�
 
 - [x] W1 环境搭建
 - [x] W2 PyTorch 基准（五任务与官方对齐）
-- [ ] W3 架构拆解与算子审计
+- [x] W3 检测链路架构拆解与算子审计（完整五任务待扩展）
 - [ ] W4-5 ONNX 导出
 - [ ] W6-7 TensorRT FP16（deformable_aggregation plugin）
 - [ ] W8-9 INT8 量化（规划碰撞率对量化的敏感度）
