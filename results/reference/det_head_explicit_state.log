@@ -1,0 +1,19 @@
+Command:
+  python src/export/reference_det_head_explicit_state.py
+
+Explicit state restore:
+  restored_state_shapes: {'cached_feature': [1, 600, 256], 'cached_anchor': [1, 600, 11], 'confidence': [1, 600], 'temp_confidence': [1, 900], 'instance_id': [1, 900], 'mask': [1], 'prev_id': 1200}
+  prev_id: 1200
+
+Explicit frame1 vs natural frame1, max_abs_diff:
+  classification: 0.007375240325927734
+  prediction: 0.005432605743408203
+  quality: 0.002621591091156006
+  instance_feature: 0.015286803245544434
+  anchor_embed: 0.015910863876342773
+  instance_id_equal: true
+
+Explicit-state tensor:
+  outputs/reference/det_head_explicit_state_ref.pt
+  sha256: 32bc03a9e6f40c554baa77238019e8bb5cb92bc919c55e21ed7b18147e9ef4b1
+  size_bytes: 8375743

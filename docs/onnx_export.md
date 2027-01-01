@@ -20,7 +20,7 @@
 | 3 | flash-attn 替换为显式 MHA | 完成 | 与 reference 数值对齐；最大差异见 results/reference/det_head_explicit_mha.json |
 | 4 | DAF 导出路径 | 进行中 | 已注册 custom op 并完成 PyTorch CUDA 对齐；ORT custom-op 执行待插件阶段 |
 | 5 | `feature_maps_format`、`torch.tile`、`atan2`、in-place 改写 | 完成 | ONNX checker 通过；original vs export-friendly 数值对齐 |
-| 6 | 跨帧状态显式化 | 进行中 | 已建立两帧 PyTorch reference；状态输入/输出显式化待做 |
+| 6 | 跨帧状态显式化 | 完成 | PyTorch 显式状态恢复通过；两帧输出与 state shape 对齐 |
 | 7 | detection-only ONNX 导出 | 进行中 | ONNX checker 通过并生成完整图；ORT 执行待 custom-op 后端 |
 | 8 | 端到端检测输出对比 | 待做 | 与 PyTorch baseline 对齐 |
 
@@ -37,7 +37,9 @@
 - detection-only ONNX 已生成：`outputs/onnx/det_head_single_frame.onnx`（128.77 MiB）。
 - ONNX 图含 6 个 DAF custom nodes；无 `Atan/Atan2` 导出。
 - 两帧状态 reference 已保存：`outputs/reference/det_head_two_frame_ref.pt`。
-- 下一步：把缓存状态改为显式输入/输出，并与两帧 reference 对齐。
+- 显式状态恢复 reference 已保存：`outputs/reference/det_head_explicit_state_ref.pt`。
+- 显式恢复与自然缓存路径的 `max_abs_diff`：`classification=0.0074`、`prediction=0.0054`、`instance_feature=0.0153`、`anchor_embed=0.0159`；`instance_id` 完全一致。
+- 下一步：进入 DAF plugin / ORT custom-op 后端，或先做端到端检测输出对比。
 
 ## 暂不处理
 
