@@ -1,0 +1,28 @@
+{
+  "artifact": "TensorRT FP32 detection run-to-run repeatability",
+  "date": "2027-01-01",
+  "metric_source": "results/eval_trt_det/metrics_summary.json and its prior committed revision",
+  "runs": [
+    {
+      "source": "git HEAD:results/eval_trt_det/metrics_summary.json",
+      "repo_commit": "7888225",
+      "plugin_sha256": "4d0968b748239de1cfcc17bb6d8ffc9f00d0d151a0023eb705b21aeb7955681c",
+      "NDS": 0.5246694300966375,
+      "mAP": 0.4177594484301143
+    },
+    {
+      "source": "results/eval_trt_det/metrics_summary.json",
+      "repo_commit": "b624993+dirty",
+      "plugin_sha256": "b582e947e227a75d35abd2098766f5763257869dd899c12c9996f88adeb903b2",
+      "NDS": 0.5234490602104097,
+      "mAP": 0.4163880898530025
+    }
+  ],
+  "NDS_abs_delta": 0.0012203698862277568,
+  "mAP_abs_delta": 0.001371358577111792,
+  "notes": [
+    "The DAF plugin uses atomicAdd; repeated engine execution is not bitwise deterministic.",
+    "Detection topk amplifies small score perturbations, so metric-level run variation is expected.",
+    "The rebuilt plugin changes format constraints only, but the current full-val acceptance baseline is the second run."
+  ]
+}

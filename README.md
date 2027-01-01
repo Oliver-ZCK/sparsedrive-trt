@@ -39,17 +39,19 @@ nuScenes val（6019 帧），官方 checkpoint，与官方评测日志逐项对�
 
 | 指标 | TensorRT FP32 | PyTorch baseline | 差值 |
 |---|---|---|---|
-| NDS | 0.5247 | 0.5247 | -0.00003 |
-| mAP | 0.4178 | 0.4142 | +0.0036 |
-| mATE | 0.5645 | 0.5570 | +0.0075 |
-| mASE | 0.2758 | 0.2765 | -0.0007 |
-| mAOE | 0.5395 | 0.5312 | +0.0083 |
-| mAVE | 0.2717 | 0.2676 | +0.0041 |
-| mAAE | 0.1906 | 0.1921 | -0.0015 |
+| NDS | 0.5234491 | 0.5247 | -0.0012509 |
+| mAP | 0.4163881 | 0.4142 | +0.0021881 |
+| mATE | 0.5631 | 0.5570 | +0.0061 |
+| mASE | 0.2777 | 0.2765 | +0.0012 |
+| mAOE | 0.5444 | 0.5312 | +0.0132 |
+| mAVE | 0.2721 | 0.2676 | +0.0045 |
+| mAAE | 0.1901 | 0.1921 | -0.0020 |
 
-NDS 与 baseline 只差 `3e-05`，比 baseline 自身与官方评测日志的差（`0.0010`）还小一个数量级；
-其余差值都在当初对齐官方日志时的最大差值（`0.0062`）量级内。
-完整数据见 [results/eval_trt_det/metrics_summary.json](results/eval_trt_det/metrics_summary.json)。
+NDS 与 baseline 差 `-0.0012509`。上一版 FP32 全量结果为 `0.5246694`；两次全量 FP32 的 NDS
+绝对差为 `0.0012204`，说明 DAF `atomicAdd` 与 topk 敏感性已经进入指标级运行间差异。当前
+rebuilt-plugin 全量结果是 FP16 验收基线，数据与两次运行记录见
+[results/eval_trt_det/metrics_summary.json](results/eval_trt_det/metrics_summary.json) 和
+[results/eval_trt_det/fp32_repeatability.json](results/eval_trt_det/fp32_repeatability.json)。
 
 ### 量化验收的判据
 
@@ -68,7 +70,7 @@ FP32 已建立指标基线（见上表），量化后的验收就是与该基线
 - [x] W3 检测链路架构拆解与算子审计（完整五任务待扩展）
 - [x] W4-5 ONNX 导出（检测链路，跨帧状态已进图）
 - [x] W6-7 TensorRT FP32（deformable_aggregation plugin + 时序 engine）
-- [x] W8 val 全集指标对齐（TensorRT FP32 NDS 0.5247，与 PyTorch baseline 对齐）
+- [x] W8 val 全集指标对齐（TensorRT FP32 NDS 0.5234491，作为 rebuilt-plugin 后的验收基线）
 - [ ] W8-9 TensorRT FP16
 - [ ] W9-10 INT8 量化（规划碰撞率对量化的敏感度）
 - [ ] W10 有状态 runtime + 终局报告

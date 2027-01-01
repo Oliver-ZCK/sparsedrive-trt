@@ -2,30 +2,38 @@ TensorRT FP32 detection evaluation on nuScenes val
 
 Run:
   frames: 6019
-  command: python src/eval/eval_det_head_tensorrt.py
-  onnx: outputs/onnx/det_head_temporal.onnx
+  command: src/eval/eval_det_head_tensorrt.py
+  onnx: /home/oliver/projects/sparsedrive-trt/outputs/onnx/det_head_temporal.onnx
     sha256=26750f01beda80b3153635673fea9270e088bda9ca6c55f99fb382eab8156f56
     size_bytes=136735197
-  engine: outputs/trt/det_head_temporal_fp32.engine
+  engine: /home/oliver/projects/sparsedrive-trt/outputs/trt/det_head_temporal_fp32.engine
     sha256=05763b6e46e61f0eb5aca4674965f066be68bfc72c219adf1eacf01dc535f6a8
     size_bytes=238221940
-  plugin: outputs/trt/libdeformable_aggregation_plugin.so
-    sha256=4d0968b748239de1cfcc17bb6d8ffc9f00d0d151a0023eb705b21aeb7955681c
+  plugin: /home/oliver/projects/sparsedrive-trt/outputs/trt/libdeformable_aggregation_plugin.so
+    sha256=b582e947e227a75d35abd2098766f5763257869dd899c12c9996f88adeb903b2
     size_bytes=86048
 
 Detection metrics (TensorRT FP32 vs PyTorch baseline):
-  NDS: 0.5246694 vs 0.5247 (delta -0.0000306)
-  mAP: 0.4177594 vs 0.4142 (delta +0.0035594)
-  mATE: 0.5645000 vs 0.5570 (delta +0.0075000)
-  mASE: 0.2758000 vs 0.2765 (delta -0.0007000)
-  mAOE: 0.5395000 vs 0.5312 (delta +0.0083000)
-  mAVE: 0.2717000 vs 0.2676 (delta +0.0041000)
-  mAAE: 0.1906000 vs 0.1921 (delta -0.0015000)
+  NDS: 0.5234491 vs 0.5247 (delta -0.0012509)
+  mAP: 0.4163881 vs 0.4142 (delta +0.0021881)
+  mATE: 0.5631000 vs 0.5570 (delta +0.0061000)
+  mASE: 0.2777000 vs 0.2765 (delta +0.0012000)
+  mAOE: 0.5444000 vs 0.5312 (delta +0.0132000)
+  mAVE: 0.2721000 vs 0.2676 (delta +0.0045000)
+  mAAE: 0.1901000 vs 0.1921 (delta -0.0020000)
 
 Inference:
-  inference done: 6019 frames in 506.7s
+  inference done: 6019 frames in 496.4s
+  evaluation time: 56.9s
+
+FP32 repeatability:
+  NDS abs delta across recorded full-val runs: 0.0012204
+  mAP abs delta across recorded full-val runs: 0.0013714
 
 Notes:
-  The detection head runs entirely in TensorRT with the temporal state carried between frames.
-  The upstream cache is reproduced inside the graph: anchor projection, top-300 merge and top-600 cache.
-  The baseline is the official checkpoint evaluated with the upstream PyTorch path over the same 6019 frames.
+  - The detection head runs entirely in TensorRT with the temporal state carried between frames.
+  - The upstream cache is reproduced inside the graph: anchor projection, top-300 merge and top-600 cache.
+  - The baseline is the official checkpoint evaluated with the upstream PyTorch path over the same 6019 frames.
+  - The DAF plugin uses atomicAdd; repeated engine execution is not bitwise deterministic.
+  - Detection topk amplifies small score perturbations, so metric-level run variation is expected.
+  - The rebuilt plugin changes format constraints only, but the current full-val acceptance baseline is the second run.

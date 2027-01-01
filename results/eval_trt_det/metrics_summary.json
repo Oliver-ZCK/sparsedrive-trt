@@ -1,69 +1,93 @@
 {
   "artifact": "TensorRT FP32 detection evaluation on nuScenes val",
   "date": "2027-01-01",
-  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
-  "software": "TensorRT 8.6.1 / PyTorch 1.13.1+cu117 / ONNX 1.13.1 / opset 17",
-  "repo_commit": "7888225",
+  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16375 MiB",
+  "software": {
+    "python": "3.8.20",
+    "torch": "1.13.1+cu117",
+    "cuda": "11.7",
+    "cudnn": 8500,
+    "onnx": "1.13.1",
+    "tensorrt": "8.6.1"
+  },
+  "repo_commit": "b624993+dirty",
   "upstream_commit": "fbadea6",
-  "command": "python src/eval/eval_det_head_tensorrt.py",
+  "command": "src/eval/eval_det_head_tensorrt.py",
   "scope": "detection task only; mapping, motion and planning heads skipped",
   "frames": 6019,
+  "artifacts": {
+    "onnx": {
+      "file": "/home/oliver/projects/sparsedrive-trt/outputs/onnx/det_head_temporal.onnx",
+      "sha256": "26750f01beda80b3153635673fea9270e088bda9ca6c55f99fb382eab8156f56",
+      "size_bytes": 136735197
+    },
+    "engine": {
+      "file": "/home/oliver/projects/sparsedrive-trt/outputs/trt/det_head_temporal_fp32.engine",
+      "sha256": "05763b6e46e61f0eb5aca4674965f066be68bfc72c219adf1eacf01dc535f6a8",
+      "size_bytes": 238221940
+    },
+    "plugin": {
+      "file": "/home/oliver/projects/sparsedrive-trt/outputs/trt/libdeformable_aggregation_plugin.so",
+      "sha256": "b582e947e227a75d35abd2098766f5763257869dd899c12c9996f88adeb903b2",
+      "size_bytes": 86048
+    }
+  },
   "baseline_source": "results/baseline_pytorch.json",
   "detection_metrics": {
-    "NDS": 0.5246694300966375,
-    "mAP": 0.4177594484301143,
-    "mATE": 0.5645,
-    "mASE": 0.2758,
-    "mAOE": 0.5395,
-    "mAVE": 0.2717,
-    "mAAE": 0.1906
+    "NDS": 0.5234490602104097,
+    "mAP": 0.4163880898530025,
+    "mATE": 0.5631,
+    "mASE": 0.2777,
+    "mAOE": 0.5444,
+    "mAVE": 0.2721,
+    "mAAE": 0.1901
   },
   "comparison_with_baseline": {
     "NDS": {
-      "tensorrt_fp32": 0.5246694300966375,
+      "tensorrt_fp32": 0.5234490602104097,
       "pytorch_baseline": 0.5247,
-      "delta": -3.056990336258725e-05
+      "delta": -0.001250939789590344
     },
     "mAP": {
-      "tensorrt_fp32": 0.4177594484301143,
+      "tensorrt_fp32": 0.4163880898530025,
       "pytorch_baseline": 0.4142,
-      "delta": 0.003559448430114298
+      "delta": 0.002188089853002506
     },
     "mATE": {
-      "tensorrt_fp32": 0.5645,
+      "tensorrt_fp32": 0.5631,
       "pytorch_baseline": 0.557,
-      "delta": 0.007499999999999951
+      "delta": 0.006099999999999994
     },
     "mASE": {
-      "tensorrt_fp32": 0.2758,
+      "tensorrt_fp32": 0.2777,
       "pytorch_baseline": 0.2765,
-      "delta": -0.0007000000000000339
+      "delta": 0.0011999999999999789
     },
     "mAOE": {
-      "tensorrt_fp32": 0.5395,
+      "tensorrt_fp32": 0.5444,
       "pytorch_baseline": 0.5312,
-      "delta": 0.008299999999999974
+      "delta": 0.01319999999999999
     },
     "mAVE": {
-      "tensorrt_fp32": 0.2717,
+      "tensorrt_fp32": 0.2721,
       "pytorch_baseline": 0.2676,
-      "delta": 0.0040999999999999925
+      "delta": 0.004500000000000004
     },
     "mAAE": {
-      "tensorrt_fp32": 0.1906,
+      "tensorrt_fp32": 0.1901,
       "pytorch_baseline": 0.1921,
-      "delta": -0.0015000000000000013
+      "delta": -0.0020000000000000018
     }
   },
   "nuscenes_raw": {
-    "nd_score": 0.5246694300966375,
-    "mean_ap": 0.4177594484301143,
+    "nd_score": 0.5234490602104097,
+    "mean_ap": 0.4163880898530025,
     "tp_errors": {
-      "trans_err": 0.5644839087029464,
-      "scale_err": 0.2757958680153303,
-      "orient_err": 0.5395409008239413,
-      "vel_err": 0.27171097019908597,
-      "attr_err": 0.19057129344289278
+      "trans_err": 0.5631,
+      "scale_err": 0.2777,
+      "orient_err": 0.5444,
+      "vel_err": 0.2721,
+      "attr_err": 0.1901
     }
   },
   "notes": [

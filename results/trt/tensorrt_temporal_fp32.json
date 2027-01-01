@@ -1,11 +1,18 @@
 {
   "artifact": "TensorRT FP32 detection head with explicit temporal state",
   "date": "2027-01-01",
-  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
-  "software": "TensorRT 8.6.1 / PyTorch 1.13.1+cu117 / ONNX 1.13.1 / opset 17",
-  "repo_commit": "7888225",
+  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16375 MiB",
+  "software": {
+    "python": "3.8.20",
+    "torch": "1.13.1+cu117",
+    "cuda": "11.7",
+    "cudnn": 8500,
+    "onnx": "1.13.1",
+    "tensorrt": "8.6.1"
+  },
+  "repo_commit": "b624993+dirty",
   "upstream_commit": "fbadea6",
-  "command": "python src/trt/build_and_run_det_head_temporal.py",
+  "command": "src/trt/build_and_run_det_head_temporal.py --skip-build",
   "scope": "two frames, cold start then cached state, detection-only",
   "artifacts": {
     "onnx": {
@@ -20,7 +27,7 @@
     },
     "plugin": {
       "file": "/home/oliver/projects/sparsedrive-trt/outputs/trt/libdeformable_aggregation_plugin.so",
-      "sha256": "4d0968b748239de1cfcc17bb6d8ffc9f00d0d151a0023eb705b21aeb7955681c",
+      "sha256": "b582e947e227a75d35abd2098766f5763257869dd899c12c9996f88adeb903b2",
       "size_bytes": 86048
     }
   },
@@ -59,74 +66,74 @@
     "frame0": {
       "raw_tensor_diff_vs_pytorch": {
         "classification": {
-          "max_abs_diff": 0.14536094665527344,
-          "mean_abs_diff": 0.005896303337067366
+          "max_abs_diff": 0.14538240432739258,
+          "mean_abs_diff": 0.005897672846913338
         },
         "prediction": {
-          "max_abs_diff": 0.21202945709228516,
-          "mean_abs_diff": 0.002431151457130909
+          "max_abs_diff": 0.21206283569335938,
+          "mean_abs_diff": 0.0024313207250088453
         },
         "quality": {
-          "max_abs_diff": 0.05619305372238159,
-          "mean_abs_diff": 0.002636599587276578
+          "max_abs_diff": 0.05618852376937866,
+          "mean_abs_diff": 0.002637005876749754
         },
         "instance_feature": {
-          "max_abs_diff": 0.13447320461273193,
-          "mean_abs_diff": 0.004638809710741043
+          "max_abs_diff": 0.13446152210235596,
+          "mean_abs_diff": 0.004639563150703907
         },
         "anchor_embed": {
-          "max_abs_diff": 0.4077364206314087,
-          "mean_abs_diff": 0.001241582678630948
+          "max_abs_diff": 0.40770816802978516,
+          "mean_abs_diff": 0.0012416847748681903
         }
       },
       "final_detection_diff": {
-        "center_l2_mean": 0.2910144031047821,
-        "center_l2_max": 54.5363883972168,
-        "score_abs_mean": 0.000402991398004815,
-        "score_abs_max": 0.04270762577652931,
+        "center_l2_mean": 0.29101482033729553,
+        "center_l2_max": 54.53638458251953,
+        "score_abs_mean": 0.000403014273615554,
+        "score_abs_max": 0.042707230895757675,
         "label_mismatch_count": 0,
-        "top100_center_l2_mean": 0.5492616295814514,
-        "top100_center_l2_max": 54.5363883972168
+        "top100_center_l2_mean": 0.5492619276046753,
+        "top100_center_l2_max": 54.53638458251953
       }
     },
     "frame1": {
       "raw_tensor_diff_vs_pytorch": {
         "classification": {
-          "max_abs_diff": 3.762694835662842,
-          "mean_abs_diff": 0.0874941423535347
+          "max_abs_diff": 3.7626986503601074,
+          "mean_abs_diff": 0.08749392628669739
         },
         "prediction": {
           "max_abs_diff": 89.58439636230469,
-          "mean_abs_diff": 0.6045020222663879
+          "mean_abs_diff": 0.6045020818710327
         },
         "quality": {
-          "max_abs_diff": 1.8238492012023926,
-          "mean_abs_diff": 0.04866180568933487
+          "max_abs_diff": 1.823845624923706,
+          "mean_abs_diff": 0.0486617274582386
         },
         "instance_feature": {
-          "max_abs_diff": 3.945241928100586,
-          "mean_abs_diff": 0.0625828206539154
+          "max_abs_diff": 3.9452364444732666,
+          "mean_abs_diff": 0.06258285045623779
         },
         "anchor_embed": {
           "max_abs_diff": 7.59958028793335,
-          "mean_abs_diff": 0.06267920881509781
+          "mean_abs_diff": 0.062679223716259
         }
       },
       "final_detection_diff": {
-        "center_l2_mean": 0.1621759980916977,
+        "center_l2_mean": 0.1621759682893753,
         "center_l2_max": 39.13689041137695,
-        "score_abs_mean": 0.00016086485993582755,
-        "score_abs_max": 0.007417907938361168,
+        "score_abs_mean": 0.00016084597154986113,
+        "score_abs_max": 0.007417965680360794,
         "label_mismatch_count": 1,
-        "top100_center_l2_mean": 0.002149206819012761,
-        "top100_center_l2_max": 0.010830869898200035
+        "top100_center_l2_mean": 0.002149176551029086,
+        "top100_center_l2_max": 0.010829346254467964
       }
     }
   },
   "notes": [
     "The engine carries the temporal state: frame 0 runs cold, frame 1 consumes the state produced by frame 0.",
-    "Frame 0 raw tensor differences match the single-frame baseline (classification max 0.1454 against 0.1453), so the state adds no numerical error.",
-    "Frame 1 shows one label mismatch across 300 boxes; the top-100 box centres stay within 2.1 mm.",
-    "TensorRT engine builds are not bit-reproducible: the same ONNX produced different engine hashes."
+    "Frame 0 raw tensor differences match the single-frame baseline, so state handling adds no extra error path.",
+    "Frame 1 may show a small number of label mismatches because tied instance scores make topk sensitive.",
+    "TensorRT engine builds are not bit-reproducible."
   ]
 }

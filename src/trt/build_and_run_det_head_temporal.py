@@ -11,7 +11,6 @@ Both frames are compared against the exported PyTorch reference.
 import argparse
 import ctypes
 import hashlib
-import json
 import sys
 from pathlib import Path
 
@@ -22,6 +21,10 @@ import tensorrt as trt
 
 ROOT = Path.home() / "projects/sparsedrive-trt"
 SD_ROOT = Path.home() / "projects/SparseDrive"
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from report_utils import invoked_command, report_metadata, write_json
 PLUGIN = ROOT / "outputs/trt/libdeformable_aggregation_plugin.so"
 ONNX = ROOT / "outputs/onnx/det_head_temporal.onnx"
 ENGINE = ROOT / "outputs/trt/det_head_temporal_fp32.engine"
@@ -208,41 +211,46 @@ def main() -> None:
             "final_detection_diff": det_diff,
         }
 
-    report = {
-        "artifact": "TensorRT FP32 detection head with explicit temporal state",
-        "date": "2027-01-01",
-        "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
-        "software": "TensorRT 8.6.1 / PyTorch 1.13.1+cu117 / ONNX 1.13.1 / opset 17",
-        "upstream_commit": "fbadea6",
-        "scope": "two frames, cold start then cached state, detection-only",
-        "artifacts": {
-            "onnx": {
-                "file": str(args.onnx),
-                "sha256": sha256(args.onnx),
-                "size_bytes": args.onnx.stat().st_size,
-            },
-            "engine": {
-                "file": str(args.engine),
-                "sha256": sha256(args.engine),
-                "size_bytes": args.engine.stat().st_size,
-            },
-            "plugin": {
-                "file": str(PLUGIN),
-                "sha256": sha256(PLUGIN),
-                "size_bytes": PLUGIN.stat().st_size,
-            },
-        },
-        "graph": {
-            "inputs": INPUT_NAMES,
-            "outputs": OUTPUT_NAMES,
-            "state_outputs": STATE_NAMES,
-        },
-        "frames": results,
-    }
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(
-        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    report = report_metadata(
+        "TensorRT FP32 detection head with explicit temporal state",
+        invoked_command(),
+        "two frames, cold start then cached state, detection-only",
+        device="cuda:0",
     )
+    report.update(
+        {
+            "artifacts": {
+                "onnx": {
+                    "file": str(args.onnx),
+                    "sha256": sha256(args.onnx),
+                    "size_bytes": args.onnx.stat().st_size,
+                },
+                "engine": {
+                    "file": str(args.engine),
+                    "sha256": sha256(args.engine),
+                    "size_bytes": args.engine.stat().st_size,
+                },
+                "plugin": {
+                    "file": str(PLUGIN),
+                    "sha256": sha256(PLUGIN),
+                    "size_bytes": PLUGIN.stat().st_size,
+                },
+            },
+            "graph": {
+                "inputs": INPUT_NAMES,
+                "outputs": OUTPUT_NAMES,
+                "state_outputs": STATE_NAMES,
+            },
+            "frames": results,
+            "notes": [
+                "The engine carries the temporal state: frame 0 runs cold, frame 1 consumes the state produced by frame 0.",
+                "Frame 0 raw tensor differences match the single-frame baseline, so state handling adds no extra error path.",
+                "Frame 1 may show a small number of label mismatches because tied instance scores make topk sensitive.",
+                "TensorRT engine builds are not bit-reproducible.",
+            ],
+        }
+    )
+    write_json(args.report, report)
     print(f"Saved report: {args.report}")
 
 

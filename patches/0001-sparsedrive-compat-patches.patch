@@ -1,14 +1,3 @@
-diff --git a/projects/configs/sparsedrive_small_stage2.py b/projects/configs/sparsedrive_small_stage2.py
-index 94cd085..df25e6e 100644
---- a/projects/configs/sparsedrive_small_stage2.py
-+++ b/projects/configs/sparsedrive_small_stage2.py
-@@ -1,5 +1,5 @@
- # ================ base config ===================
--version = 'mini'
-+version = 'trainval'
- version = 'trainval'
- length = {'trainval': 28130, 'mini': 323}
- 
 diff --git a/projects/mmdet3d_plugin/datasets/evaluation/map/vector_eval.py b/projects/mmdet3d_plugin/datasets/evaluation/map/vector_eval.py
 index 13d362e..b731e06 100644
 --- a/projects/mmdet3d_plugin/datasets/evaluation/map/vector_eval.py

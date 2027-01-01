@@ -21,8 +21,13 @@ import torch
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+ROOT = Path.home() / "projects/sparsedrive-trt"
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from report_utils import report_metadata, write_json
 
 DEFAULT_SD_ROOT = Path.home() / "projects" / "SparseDrive"
 DEFAULT_CONFIG = DEFAULT_SD_ROOT / "projects/configs/sparsedrive_small_stage2.py"
@@ -492,26 +497,35 @@ def main() -> None:
     torch.save(payload, args.output)
     print(f"Saved temporal reference: {args.output}")
 
-    report = {
-        "artifact": "explicit temporal state vs upstream cached state",
-        "date": "2027-01-01",
-        "sample_index": args.sample_index,
-        "delta_time": args.delta_time,
-        "ego_shift_m": list(shift),
-        "frame0_operators_diff": diffAB0,
-        "frame1_operators_diff": diffAB1,
-        "frame0_explicit_state_diff": diffBC0,
-        "frame1_explicit_state_diff": diffBC1,
-        "frame0_repeat_noise_floor": diffB_repeat,
-        "frame0_explicit_repeat_noise_floor": diffC_repeat,
-        "instance_bank_equivalence": bank_diff,
-        "detection_diff": det_diff,
-        "frame0_state_max_abs_diff": state_diff,
-    }
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    import json
-
-    args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    report = report_metadata(
+        "det_head explicit temporal state vs upstream cached state",
+        invoked_command(),
+        "two frames, cold start then cached state, detection-only",
+        device=device,
+    )
+    report.update(
+        {
+            "sample_index": args.sample_index,
+            "delta_time": args.delta_time,
+            "ego_shift_m": list(shift),
+            "frame0_operators_diff": diffAB0,
+            "frame1_operators_diff": diffAB1,
+            "frame0_explicit_state_diff": diffBC0,
+            "frame1_explicit_state_diff": diffBC1,
+            "frame0_repeat_noise_floor": diffB_repeat,
+            "frame0_explicit_repeat_noise_floor": diffC_repeat,
+            "instance_bank_equivalence": bank_diff,
+            "detection_diff": det_diff,
+            "frame0_state_max_abs_diff": state_diff,
+            "notes": [
+                "Three paths are compared: native upstream, upstream with export-friendly operators, and explicit temporal state.",
+                "InstanceBank get/update/cache are compared independently and match the upstream implementation bit for bit.",
+                "Detection boxes compare the export-friendly operator path or explicit-state path against the matching upstream cached-state path.",
+                "The operator-rewrite box shift is caused by topk acting on tied fp16 instance scores.",
+            ],
+        }
+    )
+    write_json(args.report, report)
     print(f"Saved report: {args.report}")
 
 

@@ -19,6 +19,10 @@ import torch
 
 ROOT = Path.home() / "projects/sparsedrive-trt"
 SD_ROOT = Path.home() / "projects/SparseDrive"
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from report_utils import invoked_command, report_metadata, write_json
 DEFAULT_CONFIG = SD_ROOT / "projects/configs/sparsedrive_small_stage2.py"
 DEFAULT_CHECKPOINT = SD_ROOT / "ckpt/sparsedrive_stage2.pth"
 REPORT = ROOT / "results/eval_pytorch_det/metrics_summary.json"
@@ -48,6 +52,8 @@ def main() -> None:
     args.work_dir = args.work_dir.expanduser().resolve()
     args.report = args.report.expanduser().resolve()
     args.work_dir.mkdir(parents=True, exist_ok=True)
+    if args.limit and args.report.resolve() == REPORT.resolve():
+        raise ValueError("--limit requires --report to avoid overwriting the full-val result")
     os.chdir(args.sd_root)
 
     sys.path.insert(0, str(args.sd_root))
@@ -151,6 +157,18 @@ def main() -> None:
 
     print(f"inference done: {len(results)} frames in {time.time() - started:.1f}s")
 
+    if args.limit:
+        smoke_report = report_metadata(
+            "Detection smoke inference",
+            invoked_command(),
+            "smoke inference only; nuScenes metric evaluation requires the full val split",
+            device="cuda:0",
+        )
+        smoke_report.update({"frames": len(results), "metrics_skipped": True})
+        write_json(args.report, smoke_report)
+        print(f"Saved smoke report without metrics: {args.report}")
+        return
+
     eval_mode = dict(cfg.evaluation.eval_mode)
     eval_mode.update(
         {
@@ -166,10 +184,40 @@ def main() -> None:
     for key, value in metrics.items():
         print(f"  {key}: {value}")
 
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(
-        json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    metrics = json.loads(json.dumps(metrics))
+    metric_keys = ["NDS", "mAP", "mATE", "mASE", "mAOE", "mAVE", "mAAE"]
+    detection_metrics = {
+        key: float(metrics[key]) if key in ("NDS", "mAP") else round(float(metrics[key]), 4)
+        for key in metric_keys
+    }
+
+    baseline_path = ROOT / "results/baseline_pytorch.json"
+    baseline = json.loads(baseline_path.read_text(encoding="utf-8"))["detection"]
+    comparison = {
+        key: {
+            "export_friendly_pytorch": detection_metrics[key],
+            "pytorch_baseline": baseline[key],
+            "delta": detection_metrics[key] - float(baseline[key]),
+        }
+        for key in metric_keys
+    }
+
+    report = report_metadata(
+        "Export-friendly PyTorch detection evaluation on nuScenes val",
+        invoked_command(),
+        "detection task only; upstream cached-state timing with export-friendly operators",
+        device=device,
     )
+    report.update(
+        {
+            "frames": len(results),
+            "baseline_source": "results/baseline_pytorch.json",
+            "detection_metrics": detection_metrics,
+            "comparison_with_baseline": comparison,
+            "nuscenes_raw": metrics,
+        }
+    )
+    write_json(args.report, report)
     print(f"Saved report: {args.report}")
 
 

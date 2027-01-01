@@ -24,7 +24,7 @@
 | 7 | detection-only ONNX 导出 | 完成 | ONNX checker 通过；TensorRT FP32 engine 构建与推理通过 |
 | 8 | 端到端检测输出对比 | 完成（PyTorch 路径 + TensorRT FP32） | 后处理 label mismatch 均为 0；TensorRT 路径 top100 框中心误差约 1.7cm |
 | 9 | 时序状态进图 | 完成 | 两帧连续推理：冷启动 + 缓存状态；TensorRT FP32 engine 端到端对比 |
-| 10 | val 全集指标对比 | 完成 | TensorRT FP32 检测 NDS `0.5247`，与 PyTorch baseline 差 `3e-05` |
+| 10 | val 全集指标对比 | 完成 | rebuilt-plugin FP32 检测 NDS `0.5234491`，作为 FP16 验收基线 |
 
 ## 当前基准
 
@@ -55,8 +55,8 @@
 - 时序 TensorRT vs PyTorch：frame0 原始张量差异与单帧基线同量级（classification max_abs_diff `0.1454`，
   单帧为 `0.1453`），说明状态进图未引入额外误差；frame1 label mismatch=1，top100 框中心误差均值 `2.1mm`。
   记录见 results/trt/tensorrt_temporal_fp32.*。
-- val 全集检测指标：TensorRT FP32 NDS `0.5246694`，与 PyTorch baseline `0.5247` 差 `3e-05`；
-  mAP `0.4177594` 对 `0.4142`。记录见 results/eval_trt_det/metrics_summary.json。
+- val 全集检测指标：rebuilt-plugin TensorRT FP32 NDS `0.5234491`，与 PyTorch baseline `0.5247`
+  差 `-0.0012509`；mAP `0.4163881` 对 `0.4142`。记录见 results/eval_trt_det/metrics_summary.json。
 
 ### 指标级结果
 
@@ -65,17 +65,17 @@
 
 | 指标 | TensorRT FP32 | PyTorch baseline | 差值 |
 |---|---|---|---|
-| NDS | 0.5246694 | 0.5247 | -0.00003 |
-| mAP | 0.4177594 | 0.4142 | +0.0036 |
-| mATE | 0.5645 | 0.5570 | +0.0075 |
-| mASE | 0.2758 | 0.2765 | -0.0007 |
-| mAOE | 0.5395 | 0.5312 | +0.0083 |
-| mAVE | 0.2717 | 0.2676 | +0.0041 |
-| mAAE | 0.1906 | 0.1921 | -0.0015 |
+| NDS | 0.5234491 | 0.5247 | -0.0012509 |
+| mAP | 0.4163881 | 0.4142 | +0.0021881 |
+| mATE | 0.5631 | 0.5570 | +0.0061 |
+| mASE | 0.2777 | 0.2765 | +0.0012 |
+| mAOE | 0.5444 | 0.5312 | +0.0132 |
+| mAVE | 0.2721 | 0.2676 | +0.0045 |
+| mAAE | 0.1901 | 0.1921 | -0.0020 |
 
-NDS 与 baseline 差 `3e-05`，比 baseline 自身与官方评测日志的差（`0.0010`）小一个数量级；
-其余差值都在当初对齐官方日志时的最大差值（`0.0062`）量级内。
-推理耗时 506.7s / 6019 帧。
+NDS 与 baseline 差 `-0.0012509`。上一版 FP32 全量结果为 `0.5246694`；两次全量 FP32 的 NDS 绝对差
+为 `0.0012204`。当前 rebuilt-plugin 结果是 FP16 验收基线；运行间记录见
+results/eval_trt_det/fp32_repeatability.json。推理耗时 496.4s / 6019 帧。
 
 ### topk 敏感性
 

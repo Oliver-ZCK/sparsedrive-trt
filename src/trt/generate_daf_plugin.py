@@ -224,7 +224,17 @@ class DeformableAggregationPlugin final : public IPluginV2DynamicExt {
       int32_t pos, PluginTensorDesc const* inOut, int32_t nbInputs, int32_t nbOutputs) noexcept override {
     if (inOut[pos].format != PluginFormat::kLINEAR) return false;
     if (pos == 1 || pos == 2) return inOut[pos].type == DataType::kINT32;
-    return inOut[pos].type == DataType::kFLOAT || inOut[pos].type == DataType::kHALF;
+    if (pos == 3 || pos == 4) return inOut[pos].type == DataType::kFLOAT;
+    if (pos == 0) {
+      // The kernel uses one output conversion path selected by the feature
+      // type; TensorRT validates that the later output matches this choice.
+      return inOut[pos].type == DataType::kFLOAT || inOut[pos].type == DataType::kHALF;
+    }
+    if (pos == nbInputs) {
+      return (inOut[pos].type == DataType::kFLOAT || inOut[pos].type == DataType::kHALF) &&
+             inOut[pos].type == inOut[0].type;
+    }
+    return false;
   }
 
   void configurePlugin(

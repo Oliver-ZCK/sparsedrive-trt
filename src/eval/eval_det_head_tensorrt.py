@@ -26,7 +26,12 @@ import tensorrt as trt
 
 ROOT = Path.home() / "projects/sparsedrive-trt"
 SD_ROOT = Path.home() / "projects/SparseDrive"
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from report_utils import artifact_record, invoked_command, report_metadata, write_json
 PLUGIN = ROOT / "outputs/trt/libdeformable_aggregation_plugin.so"
+ONNX = ROOT / "outputs/onnx/det_head_temporal.onnx"
 ENGINE = ROOT / "outputs/trt/det_head_temporal_fp32.engine"
 DEFAULT_CONFIG = SD_ROOT / "projects/configs/sparsedrive_small_stage2.py"
 REPORT = ROOT / "results/eval_trt_det/metrics_summary.json"
@@ -126,6 +131,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--engine", type=Path, default=ENGINE)
+    parser.add_argument("--onnx", type=Path, default=ONNX)
+    parser.add_argument("--plugin", type=Path, default=PLUGIN)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--limit", type=int, default=0, help="frames to run, 0 for all")
     parser.add_argument("--work-dir", type=Path, default=ROOT / "outputs/eval_trt_det")
@@ -133,15 +140,30 @@ def main() -> None:
     args = parser.parse_args()
     args.config = args.config.expanduser().resolve()
     args.engine = args.engine.expanduser().resolve()
+    args.onnx = args.onnx.expanduser().resolve()
+    args.plugin = args.plugin.expanduser().resolve()
     args.work_dir = args.work_dir.expanduser().resolve()
     args.report = args.report.expanduser().resolve()
     args.work_dir.mkdir(parents=True, exist_ok=True)
+    if args.limit and args.report.resolve() == REPORT.resolve():
+        raise ValueError("--limit requires --report to avoid overwriting the full-val result")
     os.chdir(SD_ROOT)
 
-    ctypes.CDLL(str(PLUGIN))
+    ctypes.CDLL(str(args.plugin))
 
     cfg, dataset, loader = build_context(args.config, args.workers, args.work_dir)
     context, names, shapes, dtypes = load_engine(args.engine)
+
+    print("artifacts:")
+    for name, artifact_path in (
+        ("onnx", args.onnx),
+        ("engine", args.engine),
+        ("plugin", args.plugin),
+    ):
+        record = artifact_record(artifact_path)
+        print(f"  {name}: {record['file']}")
+        print(f"    sha256={record['sha256']}")
+        print(f"    size_bytes={record['size_bytes']}")
 
     from projects.mmdet3d_plugin.models.detection3d.decoder import SparseBox3DDecoder
 
@@ -228,6 +250,18 @@ def main() -> None:
 
     print(f"inference done: {len(results)} frames in {time.time() - started:.1f}s")
 
+    if args.limit:
+        smoke_report = report_metadata(
+            "Detection smoke inference",
+            invoked_command(),
+            "smoke inference only; nuScenes metric evaluation requires the full val split",
+            device="cuda:0",
+        )
+        smoke_report.update({"frames": len(results), "metrics_skipped": True})
+        write_json(args.report, smoke_report)
+        print(f"Saved smoke report without metrics: {args.report}")
+        return
+
     eval_mode = dict(cfg.evaluation.eval_mode)
     eval_mode.update(
         {
@@ -243,10 +277,70 @@ def main() -> None:
     for key, value in metrics.items():
         print(f"  {key}: {value}")
 
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(
-        json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    metrics = json.loads(json.dumps(metrics))
+    metric_keys = ["NDS", "mAP", "mATE", "mASE", "mAOE", "mAVE", "mAAE"]
+    metric_prefix = "img_bbox_NuScenes/"
+
+    def metric_value(key):
+        if key in metrics:
+            return float(metrics[key])
+        prefixed_key = f"{metric_prefix}{key}"
+        if prefixed_key in metrics:
+            return float(metrics[prefixed_key])
+        raise KeyError(f"metric neither {key!r} nor {prefixed_key!r}")
+
+    detection_metrics = {
+        key: metric_value(key) if key in ("NDS", "mAP") else round(metric_value(key), 4)
+        for key in metric_keys
+    }
+
+    baseline_path = ROOT / "results/baseline_pytorch.json"
+    baseline = json.loads(baseline_path.read_text(encoding="utf-8"))["detection"]
+    comparison = {
+        key: {
+            "tensorrt_fp32": detection_metrics[key],
+            "pytorch_baseline": baseline[key],
+            "delta": detection_metrics[key] - float(baseline[key]),
+        }
+        for key in metric_keys
+    }
+
+    report = report_metadata(
+        "TensorRT FP32 detection evaluation on nuScenes val",
+        invoked_command(),
+        "detection task only; mapping, motion and planning heads skipped",
+        device="cuda:0",
     )
+    report.update(
+        {
+            "frames": len(results),
+            "artifacts": {
+                "onnx": artifact_record(args.onnx),
+                "engine": artifact_record(args.engine),
+                "plugin": artifact_record(args.plugin),
+            },
+            "baseline_source": "results/baseline_pytorch.json",
+            "detection_metrics": detection_metrics,
+            "comparison_with_baseline": comparison,
+            "nuscenes_raw": {
+                "nd_score": metric_value("NDS"),
+                "mean_ap": metric_value("mAP"),
+                "tp_errors": {
+                    "trans_err": metric_value("mATE"),
+                    "scale_err": metric_value("mASE"),
+                    "orient_err": metric_value("mAOE"),
+                    "vel_err": metric_value("mAVE"),
+                    "attr_err": metric_value("mAAE"),
+                },
+            },
+            "notes": [
+                "The detection head runs entirely in TensorRT with the temporal state carried between frames.",
+                "The upstream cache is reproduced inside the graph: anchor projection, top-300 merge and top-600 cache.",
+                "The baseline is the official checkpoint evaluated with the upstream PyTorch path over the same 6019 frames.",
+            ],
+        }
+    )
+    write_json(args.report, report)
     print(f"Saved report: {args.report}")
 
 
