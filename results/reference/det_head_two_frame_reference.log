@@ -1,0 +1,44 @@
+Command:
+  python src/export/reference_det_head_two_frame.py
+
+Frame 1 consumes state cached by frame 0.
+Second frame reuses the same camera sample with +0.5s timestamp.
+
+Frame 0 state shapes:
+  cached_feature: (1, 600, 256)
+  cached_anchor: (1, 600, 11)
+  confidence: (1, 600)
+  temp_confidence: (1, 900)
+  instance_id: (1, 900)
+  mask: None
+  prev_id: 900
+
+Frame 1 state shapes:
+  cached_feature: (1, 600, 256)
+  cached_anchor: (1, 600, 11)
+  confidence: (1, 600)
+  temp_confidence: (1, 900)
+  instance_id: (1, 900)
+  mask: (1,)
+  prev_id: 1200
+
+Reference tensor:
+  outputs/reference/det_head_two_frame_ref.pt
+  sha256: 551156f7df27da8bd6a7652c32a6c00d9370eab43974ff7f10be81ec865a915d
+  size_bytes: 4707755
+
+Output shapes:
+  frame0:
+    classification[-1]: (1, 900, 10)
+    prediction[-1]: (1, 900, 11)
+    quality[-1]: (1, 900, 2)
+    instance_feature: (1, 900, 256)
+    anchor_embed: (1, 900, 256)
+    instance_id: (1, 900)
+  frame1:
+    classification[-1]: (1, 900, 10)
+    prediction[-1]: (1, 900, 11)
+    quality[-1]: (1, 900, 2)
+    instance_feature: (1, 900, 256)
+    anchor_embed: (1, 900, 256)
+    instance_id: (1, 900)
