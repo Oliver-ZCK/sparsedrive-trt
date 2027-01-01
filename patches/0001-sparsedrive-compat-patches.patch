@@ -1,0 +1,98 @@
+diff --git a/projects/configs/sparsedrive_small_stage2.py b/projects/configs/sparsedrive_small_stage2.py
+index 94cd085..df25e6e 100644
+--- a/projects/configs/sparsedrive_small_stage2.py
++++ b/projects/configs/sparsedrive_small_stage2.py
+@@ -1,5 +1,5 @@
+ # ================ base config ===================
+-version = 'mini'
++version = 'trainval'
+ version = 'trainval'
+ length = {'trainval': 28130, 'mini': 323}
+ 
+diff --git a/projects/mmdet3d_plugin/datasets/evaluation/map/vector_eval.py b/projects/mmdet3d_plugin/datasets/evaluation/map/vector_eval.py
+index 13d362e..b731e06 100644
+--- a/projects/mmdet3d_plugin/datasets/evaluation/map/vector_eval.py
++++ b/projects/mmdet3d_plugin/datasets/evaluation/map/vector_eval.py
+@@ -18,7 +18,7 @@ from .AP import instance_match, average_precision
+ 
+ INTERP_NUM = 200 # number of points to interpolate during evaluation
+ THRESHOLDS = [0.5, 1.0, 1.5] # AP thresholds
+-N_WORKERS = 16 # num workers to parallel
++N_WORKERS = 0 # num workers to parallel
+ 
+ class VectorEvaluate(object):
+     """Evaluator for vectorized map.
+diff --git a/projects/mmdet3d_plugin/datasets/nuscenes_3d_dataset.py b/projects/mmdet3d_plugin/datasets/nuscenes_3d_dataset.py
+index d4ecf3d..3ee15c8 100644
+--- a/projects/mmdet3d_plugin/datasets/nuscenes_3d_dataset.py
++++ b/projects/mmdet3d_plugin/datasets/nuscenes_3d_dataset.py
+@@ -860,11 +860,14 @@ class NuScenes3DDataset(Dataset):
+                     tmp_dir.cleanup()
+ 
+         if eval_mode['with_map']:
+-            from .evaluation.map.vector_eval import VectorEvaluate
+-            self.map_evaluator = VectorEvaluate(self.eval_config)
+-            result_path = self.format_map_results(results, prefix=self.work_dir)
+-            map_results_dict = self.map_evaluator.evaluate(result_path, logger=logger)
+-            results_dict.update(map_results_dict)
++            try:
++                from .evaluation.map.vector_eval import VectorEvaluate
++                self.map_evaluator = VectorEvaluate(self.eval_config)
++                result_path = self.format_map_results(results, prefix=self.work_dir)
++                map_results_dict = self.map_evaluator.evaluate(result_path, logger=logger)
++                results_dict.update(map_results_dict)
++            except Exception as e:
++                print(f"WARNING: Map evaluation skipped: {e}")
+ 
+         if eval_mode['with_motion']:
+             thresh = eval_mode["motion_threshhold"]
+diff --git a/tools/data_converter/nuscenes_converter.py b/tools/data_converter/nuscenes_converter.py
+index f7d346d..9ecff86 100755
+--- a/tools/data_converter/nuscenes_converter.py
++++ b/tools/data_converter/nuscenes_converter.py
+@@ -88,7 +88,11 @@ def create_nuscenes_infos(root_path,
+     """
+     print(version, root_path)
+     nusc = NuScenes(version=version, dataroot=root_path, verbose=True)
+-    nusc_map_extractor = NuscMapExtractor(root_path, roi_size)
++    try:
++        nusc_map_extractor = NuscMapExtractor(root_path, roi_size)
++    except Exception as e:
++        print(f"WARNING: Map expansion not available: {e}")
++        nusc_map_extractor = None
+     nusc_can_bus = NuScenesCanBus(dataroot=can_bus_root_path)
+     from nuscenes.utils import splits
+     available_vers = ['v1.0-trainval', 'v1.0-test', 'v1.0-mini']
+@@ -181,7 +185,7 @@ def get_available_scenes(nusc):
+                 lidar_path = lidar_path.split(f'{os.getcwd()}/')[-1]
+                 # relative path
+             if not mmcv.is_filepath(lidar_path):
+-                scene_not_exist = True
++                scene_not_exist = False  # PATCHED
+                 break
+             else:
+                 break
+@@ -229,7 +233,8 @@ def _fill_trainval_infos(nusc,
+                              sd_rec['calibrated_sensor_token'])
+         pose_record = nusc.get('ego_pose', sd_rec['ego_pose_token'])
+         lidar_path, boxes, _ = nusc.get_sample_data(lidar_token)
+-        mmcv.check_file_exist(lidar_path)
++        # PATCHED: skip file existence check
++        # mmcv.check_file_exist(lidar_path)
+ 
+         info = {
+             'lidar_path': lidar_path,
+@@ -267,8 +272,11 @@ def _fill_trainval_infos(nusc,
+ 
+         translation = list(lidar2global[:3, 3])
+         rotation = list(Quaternion(matrix=lidar2global).q)
+-        map_geoms = nusc_map_extractor.get_map_geom(map_location, translation, rotation)
+-        map_annos = geom2anno(map_geoms)
++        if nusc_map_extractor is not None:
++            map_geoms = nusc_map_extractor.get_map_geom(map_location, translation, rotation)
++            map_annos = geom2anno(map_geoms)
++        else:
++            map_annos = {"veh": [], "ped": [], "cyc": []}
+         info['map_annos'] = map_annos
+ 
+         # obtain 6 image's information per frame

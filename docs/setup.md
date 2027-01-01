@@ -1,0 +1,60 @@
+# 环境搭建记录
+
+目标：在 WSL2 + RTX 4070 Ti SUPER（sm_89）上运行 SparseDrive 上游环境。
+`scripts/setup_env.sh` 为自动化版本，本文记录非显而易见的约束。
+
+## 版本矩阵
+
+| 组件 | 版本 | 约束 |
+|---|---|---|
+| Python | 3.8 | 上游要求 |
+| PyTorch | 1.13.1+cu117 | 见问题 1 |
+| mmcv-full | 1.7.1 | 预编译 wheel 须匹配 torch × CUDA × Python × CXX ABI |
+| flash-attn | 2.3.2 | 预编译 wheel（源码编译需 20 分钟以上） |
+| nvcc | 11.7 | 须与 torch 的 CUDA 版本一致 |
+| g++ | 11.5 | 见问题 2 |
+
+## 兼容性问题与解决
+
+### 1. Ada GPU（sm_89）与 CUDA 11.6
+
+上游指定 `torch 1.13.0+cu116`，其预编译 kernel 不含 sm_89（Ada 自 CUDA 11.8 起原生支持）。
+解决：改用 `torch 1.13.1+cu117`，其 PTX 可在 sm_89 上 JIT 编译。首次 CUDA 调用有 JIT 延迟，属预期。
+
+### 2. 系统 g++ 过新
+
+CUDA 11.7 的 nvcc 要求 g++ <= 11.5，当前 Ubuntu 自带 g++ 15.x。
+解决：`apt install g++-11`，编译时指定 `-ccbin gcc-11`。
+
+### 3. glibc >= 2.28 与 CUDA 11.x 数学头文件冲突
+
+现象：编译任意 .cu 文件报
+`exception specification is incompatible with that of previous function "cospi"`。
+
+根因：glibc 2.28+ 对 `cospi/sinpi/rsqrt` 的声明带 `__THROW`（C++ 下为空异常规范），
+而 CUDA 11.x 的 `math_functions.h` 将同名函数声明为 `__host__ __device__` 且无异常规范。
+nvcc 的 cudafe 前端将两者放入同一符号表，判定冲突。
+
+已尝试：diag_suppress 错误抑制码（无效）、升级 CUDA 11.8（同样失败）、
+旧 glibc sysroot（头文件修复但与 conda libstdc++ 链接失败）。
+
+解决：检查 `deformable_aggregation` 源码，其内核未使用这些函数，
+故将 `$CONDA_PREFIX/include/crt/math_functions.h` 中六处冲突声明
+（cospi/sinpi/rsqrt 及 float 版本）注释。已自动化于 setup_env.sh 第 6 步。
+
+### 4. WSL2 下 cuDNN 找不到 libcuda
+
+现象：`Could not load library libcudnn_cnn_infer.so.8. Error: libcuda.so ...`
+
+WSL2 的驱动库位于 `/usr/lib/wsl/lib/`，不在默认库路径。
+解决：`export LD_LIBRARY_PATH=/usr/lib/wsl/lib:$LD_LIBRARY_PATH`（已写入 scripts/eval.sh）。
+
+## 数据工作流记录
+
+- 大文件下载：aria2c 16 连接可达约 36 MB/s（pip 单线程约 2 MB/s）。
+  同法用于 298 GB nuScenes 下载。
+- nuScenes 直链：主数据（mini/meta/blobs/CAN bus）托管于公开 CloudFront，无需登录；
+  map expansion 需账号下载。
+- 磁盘优化：部署官方 checkpoint 无需训练，仅解压 val 场景传感器文件
+  （约 15 GB，而非 350 GB）。train 的 info pkl 从元数据生成，供 kmeans anchor
+  聚类使用（converter 已 patch 跳过文件存在性检查）。

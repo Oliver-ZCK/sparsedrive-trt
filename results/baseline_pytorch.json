@@ -1,0 +1,79 @@
+{
+  "task": "sparsedrive_small_stage2 full eval on nuScenes v1.0-trainval",
+  "date": "2027-01-01",
+  "hardware": "RTX 4070 Ti SUPER 16GB / WSL2 (26GB RAM)",
+  "software": "torch 1.13.1+cu117 / mmcv 1.7.1 / flash-attn 2.3.2",
+  "checkpoint": "sparsedrive_stage2.pth (official)",
+  "val_samples": 6019,
+  "detection": {
+    "NDS": 0.5247,
+    "mAP": 0.4142,
+    "mATE": 0.5570,
+    "mASE": 0.2765,
+    "mAOE": 0.5312,
+    "mAVE": 0.2676,
+    "mAAE": 0.1921
+  },
+  "tracking": {
+    "AMOTA": 0.3716,
+    "AMOTP": 1.2550
+  },
+  "mapping": {
+    "mAP": 0.5654,
+    "ped_crossing": 0.5190,
+    "divider": 0.5785,
+    "boundary": 0.5985
+  },
+  "motion": {
+    "car_EPA": 0.4916,
+    "pedestrian_EPA": 0.4068,
+    "car_min_ade": 0.6109,
+    "car_min_fde": 0.9521,
+    "car_miss_rate": 0.1322,
+    "pedestrian_min_ade": 0.7229,
+    "pedestrian_min_fde": 1.0654,
+    "pedestrian_miss_rate": 0.1459
+  },
+  "planning": {
+    "L2_avg": 0.6073,
+    "obj_box_col": 0.00096,
+    "obj_col": 0.0067
+  },
+  "official_reference": {
+    "source": "sparsedrive_stage2_log.txt (official training/eval log, final eval block)",
+    "detection": {
+      "NDS": 0.5257,
+      "mAP": 0.4151,
+      "mATE": 0.5546,
+      "mASE": 0.2757,
+      "mAOE": 0.5332,
+      "mAVE": 0.2656,
+      "mAAE": 0.1893
+    },
+    "tracking": {
+      "AMOTA": 0.3721,
+      "AMOTP": 1.2488
+    },
+    "mapping": {
+      "mAP": 0.5656,
+      "ped_crossing": 0.5197,
+      "divider": 0.5786,
+      "boundary": 0.5985
+    },
+    "motion": {
+      "car_EPA": 0.4921,
+      "pedestrian_EPA": 0.4074,
+      "car_min_ade": 0.6106,
+      "car_min_fde": 0.9526,
+      "car_miss_rate": 0.1327,
+      "pedestrian_min_ade": 0.7208,
+      "pedestrian_min_fde": 1.0624,
+      "pedestrian_miss_rate": 0.1442
+    },
+    "planning": {
+      "L2_avg": 0.6071,
+      "obj_box_col": 0.00097
+    }
+  },
+  "notes": "All five tasks evaluated in three separate runs on 26GB RAM: detection+tracking (full run), planning (--planning-only), mapping+motion (dedicated run with map eval N_WORKERS=0 to avoid OOM; see patches). Max delta vs official across all metrics: 0.0062 (AMOTP)."
+}
