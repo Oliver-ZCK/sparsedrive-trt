@@ -2,7 +2,7 @@ TensorRT FP32 detection evaluation on nuScenes val
 
 Run:
   frames: 6019
-  command: src/eval/eval_det_head_tensorrt.py
+  command: /home/oliver/miniconda3/envs/sparsedrive/bin/python src/eval/eval_det_head_tensorrt.py
   onnx: /home/oliver/projects/sparsedrive-trt/outputs/onnx/det_head_temporal.onnx
     sha256=26750f01beda80b3153635673fea9270e088bda9ca6c55f99fb382eab8156f56
     size_bytes=136735197

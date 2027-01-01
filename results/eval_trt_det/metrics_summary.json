@@ -12,7 +12,7 @@
   },
   "repo_commit": "b624993+dirty",
   "upstream_commit": "fbadea6",
-  "command": "src/eval/eval_det_head_tensorrt.py",
+  "command": "/home/oliver/miniconda3/envs/sparsedrive/bin/python src/eval/eval_det_head_tensorrt.py",
   "scope": "detection task only; mapping, motion and planning heads skipped",
   "frames": 6019,
   "artifacts": {

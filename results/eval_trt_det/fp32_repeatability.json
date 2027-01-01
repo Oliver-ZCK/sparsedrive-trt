@@ -1,10 +1,15 @@
 {
-  "artifact": "TensorRT FP32 detection run-to-run repeatability",
+  "artifact": "TensorRT FP32 detection metric variation across plugin rebuilds",
   "date": "2027-01-01",
-  "metric_source": "results/eval_trt_det/metrics_summary.json and its prior committed revision",
+  "comparison_type": "cross_run_across_plugin_rebuilds",
+  "metric_source": "results/eval_trt_det/metrics_summary.json and git b624993:results/eval_trt_det/metrics_summary.json",
+  "control_artifacts": {
+    "onnx_sha256": "26750f01beda80b3153635673fea9270e088bda9ca6c55f99fb382eab8156f56",
+    "engine_sha256": "05763b6e46e61f0eb5aca4674965f066be68bfc72c219adf1eacf01dc535f6a8"
+  },
   "runs": [
     {
-      "source": "git HEAD:results/eval_trt_det/metrics_summary.json",
+      "source": "git b624993:results/eval_trt_det/metrics_summary.json",
       "repo_commit": "7888225",
       "plugin_sha256": "4d0968b748239de1cfcc17bb6d8ffc9f00d0d151a0023eb705b21aeb7955681c",
       "NDS": 0.5246694300966375,
@@ -21,8 +26,11 @@
   "NDS_abs_delta": 0.0012203698862277568,
   "mAP_abs_delta": 0.001371358577111792,
   "notes": [
-    "The DAF plugin uses atomicAdd; repeated engine execution is not bitwise deterministic.",
-    "Detection topk amplifies small score perturbations, so metric-level run variation is expected.",
-    "The rebuilt plugin changes format constraints only, but the current full-val acceptance baseline is the second run."
+    "This is not a same-binary repeatability test; it compares two full-val runs across plugin rebuilds.",
+    "The ONNX and serialized FP32 engine hashes are unchanged between the two runs.",
+    "The rebuilt plugin changes format constraints only.",
+    "The DAF plugin uses atomicAdd; execution is not bitwise deterministic.",
+    "Detection topk amplifies small score perturbations, so metric-level cross-run variation is expected.",
+    "The second run is the current full-val acceptance baseline."
   ]
 }

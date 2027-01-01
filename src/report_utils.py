@@ -81,7 +81,7 @@ def artifact_record(path):
 
 
 def invoked_command(argv=None):
-    items = sys.argv if argv is None else argv
+    items = [sys.executable, *(sys.argv if argv is None else argv)]
     return " ".join(shlex.quote(str(item)) for item in items)
 
 
@@ -103,5 +103,5 @@ def write_json(path, payload):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8"
     )

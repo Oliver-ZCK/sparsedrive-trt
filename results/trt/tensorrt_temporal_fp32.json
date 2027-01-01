@@ -12,7 +12,7 @@
   },
   "repo_commit": "b624993+dirty",
   "upstream_commit": "fbadea6",
-  "command": "src/trt/build_and_run_det_head_temporal.py --skip-build",
+  "command": "/home/oliver/miniconda3/envs/sparsedrive/bin/python src/trt/build_and_run_det_head_temporal.py --skip-build",
   "scope": "two frames, cold start then cached state, detection-only",
   "artifacts": {
     "onnx": {

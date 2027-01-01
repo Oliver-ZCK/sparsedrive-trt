@@ -94,14 +94,17 @@ results/eval_trt_det/fp32_repeatability.json。推理耗时 496.4s / 6019 帧。
 （cls 差 `8.96e-05`）与噪声地板同量级、检测框差异在微米级。TensorRT FP32 与 PyTorch 的 cls 差异
 （`0.145`）比前者更大，因此换人更频繁，frame1 出现 1 次 label mismatch。
 
-结论：**逐张量对齐不是有效的验收指标，指标级对齐才是**。上述 6019 帧结果正是这一结论的验证：
-换人确实发生，但对 NDS 与 mAP 的影响在 `1e-05` 与 `4e-03` 量级。
-后续 FP16 / INT8 的验收以本节基线为准。
+结论：**逐张量对齐不是有效的验收指标，指标级对齐才是**。换人确实发生：当前 full-val FP32 与
+PyTorch baseline 的 NDS / mAP 差为 `1.25e-03 / 2.19e-03`；两次 FP32 run 的绝对差为
+`1.22e-03 / 1.37e-03`。后续 FP16 / INT8 的验收以本节基线为准。
+
+FP16 在构建前固定判定阈值：`NDS >= 0.517964`、`mAP >= 0.410903`。该阈值是当前 FP32
+基线减 `0.005485`；容差取已观察到的 FP32 跨 rebuild 最大指标绝对差 `0.0013714` 的 4 倍。
 
 ## 后续步骤
 
-1. **FP16 engine**：plugin 已支持 FP16（FP32 累加后一次性转换），需构建 FP16 engine 并按上节基线
-   比对检测指标。逐张量差异不作验收依据。
+1. **FP16 engine**：plugin 已支持 FP16（FP32 累加后一次性转换），需构建 FP16 engine，并按上节
+   FP32 基线和固定阈值比对检测指标。逐张量差异不作验收依据。
 2. **INT8**：plugin 目前仅支持 FP32/FP16，INT8 需要额外处理。
 3. **instance_id 生成**：图外 runtime 依据 `temp_confidence` 与上一帧 ID 继承生成，需补实现。
 4. **ORT custom-op backend**：执行验证已由 TensorRT plugin 完成；ORT 侧仍需 custom-op backend。
