@@ -47,6 +47,8 @@ def main() -> None:
     parser.add_argument("--work-dir", type=Path, default=ROOT / "outputs/eval_pytorch_det")
     parser.add_argument("--report", type=Path, default=REPORT)
     args = parser.parse_args()
+    if args.limit < 0:
+        parser.error("--limit must be >= 0")
     args.config = args.config.expanduser().resolve()
     args.checkpoint = args.checkpoint.expanduser().resolve()
     args.work_dir = args.work_dir.expanduser().resolve()

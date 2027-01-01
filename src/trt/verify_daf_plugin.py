@@ -84,7 +84,7 @@ def run_engine(engine_path, inputs):
                 tensor = tensor.to(expected)
             tensors[name] = tensor.contiguous()
         else:
-            tensors[name] = torch.empty(shape, dtype=torch.float32, device="cuda")
+            tensors[name] = torch.empty(shape, dtype=torch.from_numpy(np.empty(0, dtype=dtype)).dtype, device="cuda")
     stream = torch.cuda.current_stream().cuda_stream
     bindings = [tensors[n].data_ptr() for n in names]
     if not context.execute_async_v2(bindings, stream):

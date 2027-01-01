@@ -117,14 +117,14 @@ def run_frame(context, names, shapes, dtypes, inputs):
         tensors[name] = tensor
     for name in names:
         if name not in tensors:
-            tensors[name] = torch.empty(shapes[name], dtype=torch.float32, device="cuda")
+            tensors[name] = torch.empty(shapes[name], dtype=torch.from_numpy(np.empty(0, dtype=dtypes[name])).dtype, device="cuda")
 
     stream = torch.cuda.current_stream().cuda_stream
     bindings = [tensors[name].data_ptr() for name in names]
     if not context.execute_async_v2(bindings, stream):
         raise RuntimeError("TensorRT execute failed")
     torch.cuda.current_stream().synchronize()
-    return {name: tensors[name].detach().cpu().numpy() for name in OUTPUT_NAMES}
+    return {name: tensors[name].detach().cpu().float().numpy() for name in OUTPUT_NAMES}
 
 
 def main() -> None:
@@ -138,6 +138,8 @@ def main() -> None:
     parser.add_argument("--work-dir", type=Path, default=ROOT / "outputs/eval_trt_det")
     parser.add_argument("--report", type=Path, default=REPORT)
     args = parser.parse_args()
+    if args.limit < 0:
+        parser.error("--limit must be >= 0")
     args.config = args.config.expanduser().resolve()
     args.engine = args.engine.expanduser().resolve()
     args.onnx = args.onnx.expanduser().resolve()

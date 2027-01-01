@@ -107,7 +107,7 @@ def run_engine(engine_path, inputs):
                 tensor = tensor.reshape(expected)
             tensors[name] = tensor.cuda().contiguous()
         else:
-            tensors[name] = torch.empty(shape, dtype=torch.float32, device="cuda")
+            tensors[name] = torch.empty(shape, dtype=torch.from_numpy(np.empty(0, dtype=dtype)).dtype, device="cuda")
 
     stream = torch.cuda.current_stream().cuda_stream
     bindings = [tensors[name].data_ptr() for name in names]

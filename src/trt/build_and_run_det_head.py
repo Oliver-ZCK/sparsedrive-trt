@@ -71,9 +71,10 @@ def run_engine(engine_path: Path, img, projection_mat, image_wh, reference_path:
                 tensor = image_wh
             else:
                 raise KeyError(f"Unexpected input binding: {name}")
-            tensors[name] = tensor.contiguous()
+            expected = torch.from_numpy(np.empty(0, dtype=dtype)).dtype
+            tensors[name] = tensor.to(expected).contiguous()
         else:
-            tensors[name] = torch.empty(shape, dtype=torch.float32, device="cuda")
+            tensors[name] = torch.empty(shape, dtype=torch.from_numpy(np.empty(0, dtype=dtype)).dtype, device="cuda")
 
     stream = torch.cuda.current_stream().cuda_stream
     bindings = [tensors[name].data_ptr() for name in binding_names]
