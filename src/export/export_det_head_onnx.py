@@ -100,7 +100,7 @@ def tensor_feature_maps_format(feature_maps):
 
     col_feats = torch.cat(flattened, dim=-1)
     col_feats = col_feats.permute(0, 1, 3, 2).flatten(1, 2)
-    spatial_shape = torch.tensor(sizes, dtype=torch.long, device=first.device).repeat(num_cams, 1).reshape(num_cams, len(sizes), 2)
+    spatial_shape = torch.tensor(sizes, dtype=torch.int32, device=first.device).repeat(num_cams, 1).reshape(num_cams, len(sizes), 2)
     scale_start_index = (spatial_shape[..., 0] * spatial_shape[..., 1]).flatten().cumsum(dim=0)
     scale_start_index = torch.cat([torch.zeros(1, dtype=scale_start_index.dtype, device=scale_start_index.device), scale_start_index[:-1]])
     scale_start_index = scale_start_index.reshape(num_cams, len(sizes))
@@ -197,8 +197,6 @@ def export_refine_forward(
     time_interval=1.0,
     return_cls=True,
 ):
-    from projects.mmdet3d_plugin.core.box3d import VX
-
     feature = instance_feature + anchor_embed
     output = self.layers(feature)
 
@@ -229,6 +227,124 @@ def export_refine_forward(
     cls = self.cls_layers(instance_feature) if return_cls and self.with_cls_branch else None
     quality = self.quality_layers(feature) if return_cls and self.with_quality_estimation else None
     return output, cls, quality
+
+
+def export_keypoints_forward(
+    self,
+    anchor,
+    instance_feature=None,
+    T_cur2temp_list=None,
+    cur_timestamp=None,
+    temp_timestamps=None,
+):
+    from projects.mmdet3d_plugin.core.box3d import W, L, H, X, Y, Z, SIN_YAW, COS_YAW
+
+    bs, num_anchor = anchor.shape[:2]
+    size = anchor[..., None, [W, L, H]].exp()
+    key_points = self.fix_scale * size
+    if self.num_learnable_pts > 0 and instance_feature is not None:
+        learnable_scale = (
+            self.learnable_fc(instance_feature)
+            .reshape(bs, num_anchor, self.num_learnable_pts, 3)
+            .sigmoid()
+            - 0.5
+        )
+        key_points = torch.cat([key_points, learnable_scale * size], dim=-2)
+
+    rotation_mat = anchor.new_zeros([bs, num_anchor, 3, 3])
+    rotation_mat[:, :, 0, 0] = anchor[:, :, COS_YAW]
+    rotation_mat[:, :, 0, 1] = -anchor[:, :, SIN_YAW]
+    rotation_mat[:, :, 1, 0] = anchor[:, :, SIN_YAW]
+    rotation_mat[:, :, 1, 1] = anchor[:, :, COS_YAW]
+    rotation_mat[:, :, 2, 2] = 1
+
+    key_points = torch.matmul(rotation_mat[:, :, None], key_points[..., None])[..., 0]
+    key_points = key_points + anchor[..., None, [X, Y, Z]]
+    return key_points
+
+
+def export_project_points(key_points, projection_mat, image_wh=None):
+    bs, num_anchor, num_pts = key_points.shape[:3]
+    pts_extend = torch.cat([key_points, torch.ones_like(key_points[..., :1])], dim=-1)
+    points_2d = torch.matmul(
+        projection_mat[:, :, None, None], pts_extend[:, None, ..., None]
+    )[..., 0]
+    points_2d = points_2d[..., :2] / torch.clamp(points_2d[..., 2:3], min=1e-5)
+    if image_wh is not None:
+        points_2d = points_2d / image_wh[:, :, None, None]
+    return points_2d
+
+
+def export_daf_forward(
+    self,
+    instance_feature,
+    anchor,
+    anchor_embed,
+    feature_maps,
+    metas,
+    **kwargs,
+):
+    import projects.mmdet3d_plugin.models.blocks as det_model_blocks
+
+    bs, num_anchor = instance_feature.shape[:2]
+    key_points = export_keypoints_forward(self.kps_generator, anchor, instance_feature)
+    weights = self._get_weights(instance_feature, anchor_embed, metas)
+
+    points_2d = (
+        self.project_points(key_points, metas["projection_mat"], metas.get("image_wh"))
+        .permute(0, 2, 3, 1, 4)
+        .reshape(bs, num_anchor, self.num_pts, self.num_cams, 2)
+    )
+    weights = (
+        weights.permute(0, 1, 4, 2, 3, 5)
+        .contiguous()
+        .reshape(bs, num_anchor, self.num_pts, self.num_cams, self.num_levels, self.num_groups)
+    )
+    features = det_model_blocks.DAF(*feature_maps, points_2d, weights).reshape(
+        bs, num_anchor, self.embed_dims
+    )
+
+    output = self.proj_drop(self.output_proj(features))
+    if self.residual_mode == "add":
+        output = output + instance_feature
+    elif self.residual_mode == "cat":
+        output = torch.cat([output, instance_feature], dim=-1)
+    else:
+        raise RuntimeError(f"Unsupported residual_mode: {self.residual_mode}")
+    return output
+
+
+def patch_deformable_modules(det_head):
+    from projects.mmdet3d_plugin.models.blocks import DeformableFeatureAggregation
+
+    # Patch the class method so every DAF module uses the branch-free export path.
+    DeformableFeatureAggregation.forward = export_daf_forward
+    DeformableFeatureAggregation.project_points = staticmethod(export_project_points)
+
+    patched = []
+    for index, layer in enumerate(det_head.layers):
+        if isinstance(layer, DeformableFeatureAggregation):
+            patched.append(index)
+    if not patched:
+        raise RuntimeError("No DeformableFeatureAggregation modules found in det_head")
+    return patched
+
+
+def patch_keypoint_generators(det_head):
+    from projects.mmdet3d_plugin.models.blocks import DeformableFeatureAggregation
+    from projects.mmdet3d_plugin.models.detection3d.detection3d_blocks import SparseBox3DKeyPointsGenerator
+
+    # Patch the class method so every keypoint generator instance uses the
+    # export-friendly branch-free implementation.
+    SparseBox3DKeyPointsGenerator.forward = export_keypoints_forward
+
+    patched = []
+    for index, layer in enumerate(det_head.layers):
+        if isinstance(layer, DeformableFeatureAggregation):
+            patched.append(index)
+    if not patched:
+        raise RuntimeError("No DeformableFeatureAggregation modules found in det_head")
+    return patched
 
 
 def patch_refine_modules(det_head):
@@ -332,6 +448,10 @@ def main() -> None:
     args.output = args.output.expanduser().resolve()
     args.sd_root = args.sd_root.expanduser().resolve()
     os.chdir(args.sd_root)
+    # Strict FP32 reference so the TensorRT comparison is not polluted by
+    # cuDNN TF32 convolutions on Ampere-class GPUs.
+    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cuda.matmul.allow_tf32 = False
     device = torch.device(args.device)
 
     img, timestamp, projection_mat, image_wh = load_sample(args.config, args.sample_index, args.sd_root)
@@ -361,11 +481,15 @@ def main() -> None:
 
     replaced_attention = replace_flash_attention(model.head.det_head)
     patched_refine = patch_refine_modules(model.head.det_head)
+    patched_deformable = patch_deformable_modules(model.head.det_head)
+    patched_keypoints = patch_keypoint_generators(model.head.det_head)
     patch_empty_instance_bank(model.head.det_head)
     model.head.det_head.with_instance_id = False
 
     print("Replaced flash-attn layer indices:", replaced_attention)
     print("Patched refine layer indices:", patched_refine)
+    print("Patched deformable layer indices:", patched_deformable)
+    print("Patched keypoint generator indices:", patched_keypoints)
 
     patched_output = run_det_head(model, img, metas)
     compare_outputs(original_output, patched_output, "original", "export_friendly")

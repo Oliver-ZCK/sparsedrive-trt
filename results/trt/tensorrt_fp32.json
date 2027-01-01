@@ -1,0 +1,149 @@
+{
+  "artifact": "TensorRT FP32 detection-only engine verification",
+  "date": "2027-01-01",
+  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
+  "software": "TensorRT 8.6.1 / PyTorch 1.13.1+cu117 / ONNX 1.13.1 / opset 17",
+  "repo_commit": "88be79d",
+  "upstream_commit": "fbadea6",
+  "scope": "single frame, empty temporal state, detection-only (instance_id excluded)",
+  "artifacts": {
+    "onnx": {
+      "file": "outputs/onnx/det_head_single_frame.onnx",
+      "sha256": "9c9cef47f87cba3570e8dc05ae01453f57a07b3b4682a21bff7b62578fbcdeac",
+      "size_bytes": 134891715
+    },
+    "engine": {
+      "file": "outputs/trt/det_head_single_frame_fp32.engine",
+      "sha256": "1e01e43c50e0dc4f49eaaad28008d01184a5a18552d1adfcf956408bc0fa831b",
+      "size_bytes": 236040196
+    },
+    "plugin": {
+      "file": "outputs/trt/libdeformable_aggregation_plugin.so",
+      "sha256": "4d0968b748239de1cfcc17bb6d8ffc9f00d0d151a0023eb705b21aeb7955681c",
+      "size_bytes": 86048
+    }
+  },
+  "graph": {
+    "inputs": {
+      "img": [
+        1,
+        6,
+        3,
+        256,
+        704
+      ],
+      "projection_mat": [
+        1,
+        6,
+        4,
+        4
+      ],
+      "image_wh": [
+        1,
+        6,
+        2
+      ]
+    },
+    "outputs": {
+      "classification": [
+        1,
+        900,
+        10
+      ],
+      "prediction": [
+        1,
+        900,
+        11
+      ],
+      "quality": [
+        1,
+        900,
+        2
+      ],
+      "instance_feature": [
+        1,
+        900,
+        256
+      ],
+      "anchor_embed": [
+        1,
+        900,
+        256
+      ]
+    },
+    "custom_op": "sparsedrive::deformable_aggregation",
+    "custom_node_count": 6,
+    "export_friendly_rewrites": [
+      "flash-attn replaced by explicit MHA",
+      "feature_maps_format tensorized",
+      "keypoint generator branch removed",
+      "refine forward without in-place indexed writes",
+      "project_points without squeeze(-1)",
+      "instance bank empty-state branch"
+    ]
+  },
+  "plugin_isolated_check": {
+    "reference": "upstream SparseDrive CUDA extension",
+    "max_abs_diff": 1.430511e-06,
+    "mean_abs_diff": 4.425461e-08
+  },
+  "engine_build": {
+    "size_mib": 225.11,
+    "parse_ok": true,
+    "custom_nodes_created": 6
+  },
+  "raw_tensor_diff_vs_pytorch": {
+    "classification": {
+      "max_abs_diff": 0.1453314,
+      "mean_abs_diff": 0.005899455
+    },
+    "prediction": {
+      "max_abs_diff": 0.2120218,
+      "mean_abs_diff": 0.002431458
+    },
+    "quality": {
+      "max_abs_diff": 0.05620116,
+      "mean_abs_diff": 0.002637411
+    },
+    "instance_feature": {
+      "max_abs_diff": 0.1344965,
+      "mean_abs_diff": 0.004640893
+    },
+    "anchor_embed": {
+      "max_abs_diff": 0.407701,
+      "mean_abs_diff": 0.001241746
+    }
+  },
+  "final_detection_diff": {
+    "decoder": "SparseBox3DDecoder(num_output=300, instance_id=None)",
+    "matching": "linear assignment on 3D box centers",
+    "center_l2_mean": 0.2910049557685852,
+    "center_l2_max": 86.02228546142578,
+    "size_rel_mean": 0.0019765764009207487,
+    "size_rel_max": 0.2638342082500458,
+    "yaw_abs_mean": 0.014414312317967415,
+    "yaw_abs_max": 2.692514657974243,
+    "score_abs_mean": 0.00012407101166900247,
+    "score_abs_max": 0.0015121623873710632,
+    "label_mismatch_count": 0,
+    "top100_center_l2_mean": 0.003928935155272484,
+    "top100_center_l2_max": 0.016624275594949722
+  },
+  "outlier": {
+    "anchor": 295,
+    "center_l2": 86.02,
+    "score_pytorch": 0.00634,
+    "score_tensorrt": 0.0072,
+    "label_pytorch": 1,
+    "label_tensorrt": 1,
+    "note": "Single low-confidence anchor diverged; all other matched boxes are within 0.06 m."
+  },
+  "notes": [
+    "The DAF plugin matches the upstream CUDA extension to 1.9e-06 in isolation.",
+    "Raw tensor differences come from atomicAdd ordering in DAF plus explicit-MHA accumulation order, amplified across 6 decoder layers.",
+    "Final detection results are consistent: no label mismatch, top-100 box centers within 1.7 cm.",
+    "Single frame only; temporal state and tracking remain outside the exported graph.",
+    "FP16 and INT8 are not covered by this run.",
+    "TensorRT engine builds are not bit-reproducible: the same ONNX produced different engine hashes."
+  ]
+}

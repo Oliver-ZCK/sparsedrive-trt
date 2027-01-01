@@ -1,0 +1,85 @@
+TensorRT FP32 detection-only verification
+
+Artifacts:
+  onnx: outputs/onnx/det_head_single_frame.onnx
+    sha256=9c9cef47f87cba3570e8dc05ae01453f57a07b3b4682a21bff7b62578fbcdeac
+    size_bytes=134891715
+  engine: outputs/trt/det_head_single_frame_fp32.engine
+    sha256=1e01e43c50e0dc4f49eaaad28008d01184a5a18552d1adfcf956408bc0fa831b
+    size_bytes=236040196
+  plugin: outputs/trt/libdeformable_aggregation_plugin.so
+    sha256=4d0968b748239de1cfcc17bb6d8ffc9f00d0d151a0023eb705b21aeb7955681c
+    size_bytes=86048
+
+Plugin isolated check (vs upstream CUDA extension):
+  max_abs_diff=1.430511e-06
+  mean_abs_diff=4.425461e-08
+
+Raw tensor diff vs PyTorch export-friendly reference:
+  classification: max=0.1453314 mean=0.005899455
+  prediction: max=0.2120218 mean=0.002431458
+  quality: max=0.05620116 mean=0.002637411
+  instance_feature: max=0.1344965 mean=0.004640893
+  anchor_embed: max=0.407701 mean=0.001241746
+
+Final detection diff (SparseBox3DDecoder, instance_id=None):
+  decoder: SparseBox3DDecoder(num_output=300, instance_id=None)
+  matching: linear assignment on 3D box centers
+  center_l2_mean: 0.2910049557685852
+  center_l2_max: 86.02228546142578
+  size_rel_mean: 0.0019765764009207487
+  size_rel_max: 0.2638342082500458
+  yaw_abs_mean: 0.014414312317967415
+  yaw_abs_max: 2.692514657974243
+  score_abs_mean: 0.00012407101166900247
+  score_abs_max: 0.0015121623873710632
+  label_mismatch_count: 0
+  top100_center_l2_mean: 0.003928935155272484
+  top100_center_l2_max: 0.016624275594949722
+
+Outlier:
+  anchor: 295
+  center_l2: 86.02
+  score_pytorch: 0.00634
+  score_tensorrt: 0.0072
+  label_pytorch: 1
+  label_tensorrt: 1
+  note: Single low-confidence anchor diverged; all other matched boxes are within 0.06 m.
+
+--- plugin isolated log (tail) ---
+  input 3: shape=(1, 900, 13, 6, 2) dtype=torch.float32
+  input 4: shape=(1, 900, 13, 6, 4, 8) dtype=torch.float32
+pytorch DAF output: (1, 900, 256)
+onnx: /home/oliver/projects/sparsedrive-trt/outputs/onnx/daf_plugin_isolated.onnx
+engine: /home/oliver/projects/sparsedrive-trt/outputs/trt/daf_plugin_isolated.engine (0.00 MiB)
+TRT plugin vs PyTorch ext: max_abs_diff=1.430511e-06 mean_abs_diff=4.425461e-08
+
+--- engine build/run log (tail) ---
+src/trt/build_and_run_det_head.py:65: DeprecationWarning: Use get_tensor_mode instead.
+  if engine.binding_is_input(i):
+Use flash_attn_varlen_kvpacked_func
+{'version': 'v1.0-trainval'}
+engine: /home/oliver/projects/sparsedrive-trt/outputs/trt/det_head_single_frame_fp32.engine
+size_mib: 225.11
+bindings: ['img', 'projection_mat', 'image_wh', 'instance_feature', 'prediction', 'classification', 'quality', 'anchor_embed']
+classification: shape=(1, 900, 10) max_abs_diff=1.453314e-01 mean_abs_diff=5.899455e-03
+prediction: shape=(1, 900, 11) max_abs_diff=2.120218e-01 mean_abs_diff=2.431458e-03
+quality: shape=(1, 900, 2) max_abs_diff=5.620116e-02 mean_abs_diff=2.637411e-03
+instance_feature: shape=(1, 900, 256) max_abs_diff=1.344965e-01 mean_abs_diff=4.640893e-03
+anchor_embed: shape=(1, 900, 256) max_abs_diff=4.077010e-01 mean_abs_diff=1.241746e-03
+
+--- final detection comparison log (tail) ---
+{'version': 'v1.0-trainval'}
+TensorRT final detection vs PyTorch final detection:
+  center_l2_mean: 0.2910049557685852
+  center_l2_max: 86.02228546142578
+  size_rel_mean: 0.0019765764009207487
+  size_rel_max: 0.2638342082500458
+  yaw_abs_mean: 0.014414312317967415
+  yaw_abs_max: 2.692514657974243
+  score_abs_mean: 0.00012407101166900247
+  score_abs_max: 0.0015121623873710632
+  label_mismatch_count: 0
+  label_mismatch_ratio: 0.0
+  top100_center_l2_mean: 0.003928935155272484
+  top100_center_l2_max: 0.016624275594949722

@@ -16,7 +16,7 @@
 | onnx | 1.13.1 | ONNX 导出；配合 torch 1.13.1 / opset 17 |
 | onnxruntime | 1.15.1 | CPU 推理验证；见问题 5 |
 | patchelf | 0.18+ | 修复 onnxruntime / TensorRT 动态库的 executable stack；见问题 5、6 |
-| TensorRT | 8.6.1 | ONNX 解析与后续 plugin；见问题 6 |
+| TensorRT | 8.6.1 | ONNX 解析、engine 构建与 plugin；见问题 6、7 |
 
 ## 兼容性问题与解决
 
@@ -106,6 +106,25 @@ export LD_LIBRARY_PATH=/usr/lib/wsl/lib:$CONDA_PREFIX/lib/python3.8/site-package
 ```
 
 注意：pip `tensorrt` 包只提供运行时库，不提供编译 plugin 所需的 TensorRT SDK 头文件。
+
+### 7. TensorRT SDK 头文件与 plugin 编译
+
+pip `tensorrt` 只提供运行时库；编译 plugin 需要 TensorRT SDK 头文件（NvInfer.h / NvInferPlugin.h）。
+SDK 压缩包（约 2.0 GiB）从 NVIDIA 下载并解压：
+
+```bash
+aria2c -x 16 -s 16 -k 1M -o TensorRT-8.6.1.6.tar.gz https://developer.nvidia.com/compute/machine-learning/tensorrt/secure/8.6.1/tars/TensorRT-8.6.1.6.linux.x86_64-gnu.cuda-11.8.tar.gz
+tar -xzf TensorRT-8.6.1.6.tar.gz
+```
+
+编译 DAF plugin：
+
+```bash
+python src/trt/generate_daf_plugin.py --output src/trt/deformable_aggregation_plugin.cu
+nvcc -shared -Xcompiler -fPIC -std=c++14 -ccbin g++-11 -I/tmp/TensorRT-8.6.1.6/include -I$CONDA_PREFIX/include src/trt/deformable_aggregation_plugin.cu -o outputs/trt/libdeformable_aggregation_plugin.so -L$CONDA_PREFIX/lib/python3.8/site-packages/tensorrt_libs -l:libnvinfer.so.8 -lcudart
+```
+
+链接使用 `-l:libnvinfer.so.8`：wheel 目录内只有带版本号的 so，没有 `libnvinfer.so` 软链接。
 
 ## 数据工作流记录
 
