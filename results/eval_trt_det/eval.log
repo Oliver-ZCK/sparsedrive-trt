@@ -1,0 +1,31 @@
+TensorRT FP32 detection evaluation on nuScenes val
+
+Run:
+  frames: 6019
+  command: python src/eval/eval_det_head_tensorrt.py
+  onnx: outputs/onnx/det_head_temporal.onnx
+    sha256=26750f01beda80b3153635673fea9270e088bda9ca6c55f99fb382eab8156f56
+    size_bytes=136735197
+  engine: outputs/trt/det_head_temporal_fp32.engine
+    sha256=05763b6e46e61f0eb5aca4674965f066be68bfc72c219adf1eacf01dc535f6a8
+    size_bytes=238221940
+  plugin: outputs/trt/libdeformable_aggregation_plugin.so
+    sha256=4d0968b748239de1cfcc17bb6d8ffc9f00d0d151a0023eb705b21aeb7955681c
+    size_bytes=86048
+
+Detection metrics (TensorRT FP32 vs PyTorch baseline):
+  NDS: 0.5246694 vs 0.5247 (delta -0.0000306)
+  mAP: 0.4177594 vs 0.4142 (delta +0.0035594)
+  mATE: 0.5645000 vs 0.5570 (delta +0.0075000)
+  mASE: 0.2758000 vs 0.2765 (delta -0.0007000)
+  mAOE: 0.5395000 vs 0.5312 (delta +0.0083000)
+  mAVE: 0.2717000 vs 0.2676 (delta +0.0041000)
+  mAAE: 0.1906000 vs 0.1921 (delta -0.0015000)
+
+Inference:
+  inference done: 6019 frames in 506.7s
+
+Notes:
+  The detection head runs entirely in TensorRT with the temporal state carried between frames.
+  The upstream cache is reproduced inside the graph: anchor projection, top-300 merge and top-600 cache.
+  The baseline is the official checkpoint evaluated with the upstream PyTorch path over the same 6019 frames.

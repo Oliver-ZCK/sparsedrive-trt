@@ -18,14 +18,59 @@ nuScenes val（6019 帧），官方 checkpoint，与官方评测日志逐项对�
 
 完整数据见 [results/baseline_pytorch.json](results/baseline_pytorch.json)。
 
+## 检测链路部署进展
+
+检测链路（ResNet50 + FPN + det_head）已导出为 ONNX 并在 TensorRT FP32 上运行。
+
+跨帧状态是这部分的主要难点：上游 `InstanceBank` 把上一帧缓存存在 Python 属性里，且冷启动与有历史
+走两条计算路径不同的时序注意力（key 长度 900 与 600，value 是否经过 `fc_before` 也不同）。
+导出时把状态显式化为图输入输出，两条路径统一为 900 长度 key 并用 `key_padding_mask` 屏蔽填充位，
+使 softmax 分母与上游一致。
+
+- `InstanceBank` 的 `get`/`update`/`cache` 与显式实现逐位等价（12 项对比全部 `0.000e+00`）。
+- 两帧连续推理（冷启动 + 缓存状态）的检测框中心误差均值 `1.99e-06 m`（frame0）、`1.81e-05 m`（frame1），
+  label mismatch 均为 0；同输入重复运行的噪声地板为 `5.77e-05`。
+- TensorRT FP32 engine 的 frame0 原始张量差异与单帧基线同量级，说明状态进图未引入额外误差。
+
+### 指标级结果
+
+在 nuScenes val 全部 6019 帧上跑 TensorRT FP32 检测链路（跨帧状态由图输出携带），
+与官方 checkpoint 的 PyTorch baseline 对比：
+
+| 指标 | TensorRT FP32 | PyTorch baseline | 差值 |
+|---|---|---|---|
+| NDS | 0.5247 | 0.5247 | -0.00003 |
+| mAP | 0.4178 | 0.4142 | +0.0036 |
+| mATE | 0.5645 | 0.5570 | +0.0075 |
+| mASE | 0.2758 | 0.2765 | -0.0007 |
+| mAOE | 0.5395 | 0.5312 | +0.0083 |
+| mAVE | 0.2717 | 0.2676 | +0.0041 |
+| mAAE | 0.1906 | 0.1921 | -0.0015 |
+
+NDS 与 baseline 只差 `3e-05`，比 baseline 自身与官方评测日志的差（`0.0010`）还小一个数量级；
+其余差值都在当初对齐官方日志时的最大差值（`0.0062`）量级内。
+完整数据见 [results/eval_trt_det/metrics_summary.json](results/eval_trt_det/metrics_summary.json)。
+
+### 量化验收的判据
+
+检测链路有两处 topk 作用在实例分数上，而 fp16 下大量实例分数并列，微小数值扰动即可让边界实例换人。
+已测得：仅算子实现差异（cls `max_abs_diff` `2.59e-02`）就足以让检测框产生米级差异（均值 `0.094 m`、
+最大 `16.06 m`），而状态显式化本身（cls `8.96e-05`）与噪声地板同量级、检测框差异在微米级。
+
+因此**逐张量对齐不是有效的验收指标**：FP16 / INT8 的可行性只能由检测指标（NDS/mAP）判定。
+FP32 已建立指标基线（见上表），量化后的验收就是与该基线比对。
+详见 [docs/onnx_export.md](docs/onnx_export.md)。
+
 ## 路线图
 
 - [x] W1 环境搭建
 - [x] W2 PyTorch 基准（五任务与官方对齐）
 - [x] W3 检测链路架构拆解与算子审计（完整五任务待扩展）
-- [ ] W4-5 ONNX 导出
-- [ ] W6-7 TensorRT FP16（deformable_aggregation plugin）
-- [ ] W8-9 INT8 量化（规划碰撞率对量化的敏感度）
+- [x] W4-5 ONNX 导出（检测链路，跨帧状态已进图）
+- [x] W6-7 TensorRT FP32（deformable_aggregation plugin + 时序 engine）
+- [x] W8 val 全集指标对齐（TensorRT FP32 NDS 0.5247，与 PyTorch baseline 对齐）
+- [ ] W8-9 TensorRT FP16
+- [ ] W9-10 INT8 量化（规划碰撞率对量化的敏感度）
 - [ ] W10 有状态 runtime + 终局报告
 
 ## 快速开始

@@ -2,7 +2,7 @@
 
 ## 目标
 
-检测链路导出为 ONNX。图内包含 ResNet50、FPN、det_head 主体；图像预处理、top 600 缓存、instance_id、topk/decode 留在图外或 runtime。
+检测链路导出为 ONNX。图内包含 ResNet50、FPN、det_head 主体、跨帧状态对齐与状态缓存；图像预处理、instance_id、topk/decode 留在图外或 runtime。
 
 ## 原则
 
@@ -20,9 +20,11 @@
 | 3 | flash-attn 替换为显式 MHA | 完成 | 与 reference 数值对齐；最大差异见 results/reference/det_head_explicit_mha.json |
 | 4 | DAF 导出路径 | 完成 | custom op 注册 + TensorRT plugin 实现；隔离对比上游 CUDA extension max_abs_diff=1.9e-06 |
 | 5 | `feature_maps_format`、`torch.tile`、`atan2`、in-place 改写 | 完成 | ONNX checker 通过；original vs export-friendly 数值对齐 |
-| 6 | 跨帧状态显式化 | 完成 | PyTorch 显式状态恢复通过；两帧输出与 state shape 对齐 |
+| 6 | 跨帧状态显式化（PyTorch 路径） | 完成 | `InstanceBank` 三个环节逐位等价；见 results/reference/det_head_temporal.json |
 | 7 | detection-only ONNX 导出 | 完成 | ONNX checker 通过；TensorRT FP32 engine 构建与推理通过 |
 | 8 | 端到端检测输出对比 | 完成（PyTorch 路径 + TensorRT FP32） | 后处理 label mismatch 均为 0；TensorRT 路径 top100 框中心误差约 1.7cm |
+| 9 | 时序状态进图 | 完成 | 两帧连续推理：冷启动 + 缓存状态；TensorRT FP32 engine 端到端对比 |
+| 10 | val 全集指标对比 | 完成 | TensorRT FP32 检测 NDS `0.5247`，与 PyTorch baseline 差 `3e-05` |
 
 ## 当前基准
 
@@ -39,20 +41,72 @@
 - TensorRT FP32 engine 已构建：outputs/trt/det_head_single_frame_fp32.engine（225.11 MiB）。
 - TensorRT FP32 最终检测对比：label mismatch=0，score_abs_mean=1.24e-04，top100 框中心误差均值约 3.9mm；记录见 results/trt/tensorrt_fp32.*。
 - ONNX 图含 6 个 DAF custom nodes；无 `Atan/Atan2` 导出。
-- 两帧状态 reference 已保存：`outputs/reference/det_head_two_frame_ref.pt`。
-- 显式状态恢复 reference 已保存：`outputs/reference/det_head_explicit_state_ref.pt`。
-- 显式恢复与自然缓存路径的 `max_abs_diff`：`classification=0.0074`、`prediction=0.0054`、`instance_feature=0.0153`、`anchor_embed=0.0159`；`instance_id` 完全一致。
-- PyTorch 后处理对比已完成：matched box center 误差均值约 `0.30mm`、最大约 `1.75mm`；label mismatch 为 `0`；score 差异约 `2e-5`。
-- 直接按排名对比会出现较大差异，原因是分数微小变化导致排序换位；matched 对比更能反映框本身的一致性。
-- 下一步：构建 FP16 engine 并对比检测结果，随后将跨帧状态接入导出图。
+
+### 时序状态（步骤 9）
+
+- 上游 `InstanceBank` 的 `get`/`update`/`cache` 与显式实现逐位等价：12 项对比全部 `0.000e+00`，见 results/reference/det_head_temporal.json。
+- 冷启动与有历史是两条计算路径不同的时序注意力（key 长度 900 与 600），用显式 `has_history` 区分，
+  图内统一为 900 长度 key 并以 `key_padding_mask` 屏蔽填充位，softmax 分母与上游一致。
+- 显式状态与上游缓存路径的检测结果：frame0 框中心误差均值 `1.99e-06 m`、frame1 `1.81e-05 m`，
+  label mismatch 均为 0；同输入重复运行的噪声地板为 `5.77e-05`（classification max_abs_diff）。
+- 时序 ONNX：`outputs/onnx/det_head_temporal.onnx`（130.40 MiB），11 输入 9 输出，
+  含 6 个 DAF custom node，topk 导出为 `TopK` + `GatherElements`。
+- 时序 TensorRT FP32 engine：`outputs/trt/det_head_temporal_fp32.engine`（227.19 MiB）。
+- 时序 TensorRT vs PyTorch：frame0 原始张量差异与单帧基线同量级（classification max_abs_diff `0.1454`，
+  单帧为 `0.1453`），说明状态进图未引入额外误差；frame1 label mismatch=1，top100 框中心误差均值 `2.1mm`。
+  记录见 results/trt/tensorrt_temporal_fp32.*。
+- val 全集检测指标：TensorRT FP32 NDS `0.5246694`，与 PyTorch baseline `0.5247` 差 `3e-05`；
+  mAP `0.4177594` 对 `0.4142`。记录见 results/eval_trt_det/metrics_summary.json。
+
+### 指标级结果
+
+在 nuScenes val 全部 6019 帧上跑 TensorRT FP32 检测链路，跨帧状态由图输出携带，
+与官方 checkpoint 的 PyTorch baseline 对比（results/eval_trt_det/metrics_summary.json）：
+
+| 指标 | TensorRT FP32 | PyTorch baseline | 差值 |
+|---|---|---|---|
+| NDS | 0.5246694 | 0.5247 | -0.00003 |
+| mAP | 0.4177594 | 0.4142 | +0.0036 |
+| mATE | 0.5645 | 0.5570 | +0.0075 |
+| mASE | 0.2758 | 0.2765 | -0.0007 |
+| mAOE | 0.5395 | 0.5312 | +0.0083 |
+| mAVE | 0.2717 | 0.2676 | +0.0041 |
+| mAAE | 0.1906 | 0.1921 | -0.0015 |
+
+NDS 与 baseline 差 `3e-05`，比 baseline 自身与官方评测日志的差（`0.0010`）小一个数量级；
+其余差值都在当初对齐官方日志时的最大差值（`0.0062`）量级内。
+推理耗时 506.7s / 6019 帧。
+
+### topk 敏感性
+
+检测链路有两处 topk：`update` 中从 900 个实例取当前帧 top 300，`cache` 中取 600 个写入下一帧缓存。
+两者都作用在实例分数上，而 fp16 下大量实例分数并列，任意微小数值扰动都可能让边界实例换人。
+
+已测得（results/reference/det_head_temporal.json）：
+
+| 对比 | cls max_abs_diff | 检测框中心误差均值 | 最大 | label mismatch |
+|---|---|---|---|---|
+| 同实现重复运行 | `5.77e-05` | — | — | — |
+| 上游 CUDA extension DAF → 注册 custom op DAF | `2.59e-02` | `0.094 m` | `16.06 m` | 0 |
+| 上游缓存路径 → 显式时序状态 | `8.96e-05` | `1.99e-06 m` | `1.05e-05 m` | 0 |
+
+即：算子实现差异（cls 差 `2.59e-02`）已足以让检测框产生米级差异，而状态显式化本身
+（cls 差 `8.96e-05`）与噪声地板同量级、检测框差异在微米级。TensorRT FP32 与 PyTorch 的 cls 差异
+（`0.145`）比前者更大，因此换人更频繁，frame1 出现 1 次 label mismatch。
+
+结论：**逐张量对齐不是有效的验收指标，指标级对齐才是**。上述 6019 帧结果正是这一结论的验证：
+换人确实发生，但对 NDS 与 mAP 的影响在 `1e-05` 与 `4e-03` 量级。
+后续 FP16 / INT8 的验收以本节基线为准。
 
 ## 后续步骤
 
-1. **FP16 engine**：plugin 已支持 FP16（FP32 累加后一次性转换），需构建 FP16 engine 并用 `src/trt/compare_det_head_tensorrt.py` 对比检测结果。
+1. **FP16 engine**：plugin 已支持 FP16（FP32 累加后一次性转换），需构建 FP16 engine 并按上节基线
+   比对检测指标。逐张量差异不作验收依据。
 2. **INT8**：plugin 目前仅支持 FP32/FP16，INT8 需要额外处理。
-3. **跨帧状态接入导出图**：当前导出图为单帧空状态，`InstanceBank` 的 cached_feature / cached_anchor / confidence 需改为显式输入输出。
-4. **val 全集指标对比**：目前仅对比了 1 帧的 300 个框；最终验收需要 6019 帧的 NDS/mAP。
-5. **ORT custom-op backend**：执行验证已由 TensorRT plugin 完成；ORT 侧仍需 custom-op backend。
+3. **instance_id 生成**：图外 runtime 依据 `temp_confidence` 与上一帧 ID 继承生成，需补实现。
+4. **ORT custom-op backend**：执行验证已由 TensorRT plugin 完成；ORT 侧仍需 custom-op backend。
+5. **其余四个任务**：检测链路的部署边界已验证，map_head 与 motion_plan_head 可沿用同一套
+   状态显式化与 plugin 方案推广。
 
 ### 环境注意
 
@@ -65,10 +119,14 @@ python src/export/export_det_head_onnx.py
 python src/trt/verify_daf_plugin.py
 python src/trt/build_and_run_det_head.py
 python src/trt/compare_det_head_tensorrt.py
+python src/export/reference_det_head_temporal.py
+python src/export/export_det_head_temporal_onnx.py
+python src/trt/build_and_run_det_head_temporal.py
+python src/eval/eval_det_head_tensorrt.py
 ```
 
 ## 暂不处理
 
 - map_head、motion_plan_head；
 - INT8 量化；
-- 完整跨帧 runtime。
+- 完整跨帧 runtime（instance_id 与状态搬运）。

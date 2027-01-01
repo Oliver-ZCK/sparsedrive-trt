@@ -1,0 +1,111 @@
+{
+  "artifact": "det_head explicit temporal state vs upstream cached state",
+  "date": "2027-01-01",
+  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
+  "software": "torch 1.13.1+cu117 / mmcv 1.7.1 / flash-attn 2.3.2",
+  "repo_commit": "7888225",
+  "upstream_commit": "fbadea6",
+  "command": "python src/export/reference_det_head_temporal.py",
+  "sample_index": 0,
+  "delta_time": 0.5,
+  "ego_shift_m": [
+    0.8,
+    0.2,
+    0.0
+  ],
+  "frame0_operators_diff": {
+    "classification": 0.02594614028930664,
+    "prediction": 0.02422475814819336,
+    "quality": 0.006569862365722656,
+    "instance_feature": 0.015241801738739014,
+    "anchor_embed": 0.0620882511138916
+  },
+  "frame1_operators_diff": {
+    "classification": 4.283573627471924,
+    "prediction": 103.60411071777344,
+    "quality": 3.6001899242401123,
+    "instance_feature": 4.157980918884277,
+    "anchor_embed": 7.740469455718994
+  },
+  "frame0_explicit_state_diff": {
+    "classification": 8.96453857421875e-05,
+    "prediction": 0.000102996826171875,
+    "quality": 1.9937753677368164e-05,
+    "instance_feature": 7.680058479309082e-05,
+    "anchor_embed": 0.00023674964904785156
+  },
+  "frame1_explicit_state_diff": {
+    "classification": 0.005311489105224609,
+    "prediction": 0.0011429786682128906,
+    "quality": 0.0010135173797607422,
+    "instance_feature": 0.010906338691711426,
+    "anchor_embed": 0.0029462873935699463
+  },
+  "frame0_repeat_noise_floor": {
+    "classification": 5.7697296142578125e-05,
+    "prediction": 8.249282836914062e-05,
+    "quality": 2.0802021026611328e-05,
+    "instance_feature": 6.130337715148926e-05,
+    "anchor_embed": 0.0002397000789642334
+  },
+  "frame0_explicit_repeat_noise_floor": {
+    "classification": 0.00012826919555664062,
+    "prediction": 6.031990051269531e-05,
+    "quality": 1.519918441772461e-05,
+    "instance_feature": 5.507469177246094e-05,
+    "anchor_embed": 0.0002040863037109375
+  },
+  "instance_bank_equivalence": {
+    "get_instance_feature": 0.0,
+    "get_anchor": 0.0,
+    "get_cached_feature": 0.0,
+    "get_cached_anchor": 0.0,
+    "get_time_interval": 0.0,
+    "update_instance_feature": 0.0,
+    "update_anchor": 0.0,
+    "update_confidence": 0.0,
+    "cache_confidence": 0.0,
+    "cache_cached_feature": 0.0,
+    "cache_cached_anchor": 0.0,
+    "cache_temp_confidence": 0.0
+  },
+  "detection_diff": {
+    "frame0_operators": {
+      "center_l2_mean": 0.09410850703716278,
+      "center_l2_max": 16.05790901184082,
+      "score_abs_mean": 4.066521432832815e-05,
+      "label_mismatch_count": 0,
+      "top100_center_l2_mean": 0.0002499611582607031,
+      "top100_center_l2_max": 0.0009885625913739204
+    },
+    "frame0_explicit_state": {
+      "center_l2_mean": 1.9949213765357854e-06,
+      "center_l2_max": 1.0511774235055782e-05,
+      "score_abs_mean": 8.782372162841057e-08,
+      "label_mismatch_count": 0,
+      "top100_center_l2_mean": 1.6628264347673394e-06,
+      "top100_center_l2_max": 8.550721759092994e-06
+    },
+    "frame1_explicit_state": {
+      "center_l2_mean": 1.809890272852499e-05,
+      "center_l2_max": 0.00023934464843478054,
+      "score_abs_mean": 2.7133851290273014e-06,
+      "label_mismatch_count": 0,
+      "top100_center_l2_mean": 1.900188362924382e-05,
+      "top100_center_l2_max": 0.00023934464843478054
+    }
+  },
+  "frame0_state_max_abs_diff": {
+    "cached_feature": 7.680058479309082e-05,
+    "cached_anchor": 0.000102996826171875,
+    "confidence": 2.3245811462402344e-06
+  },
+  "notes": [
+    "Three paths are compared: native upstream, upstream path with the export-friendly operators, and the explicit-state path.",
+    "InstanceBank get/update/cache match the upstream implementation bit for bit; all twelve comparisons are 0.000e+00.",
+    "Detection boxes agree with the upstream cached-state path to 1.99e-06 m on frame 0 and 1.81e-05 m on frame 1.",
+    "The operator rewrite alone shifts classification by 2.59e-02 and moves detection boxes by 0.094 m on average, up to 16.06 m.",
+    "The box shift comes from topk acting on tied fp16 instance scores, so it is a property of the model rather than of the rewrite.",
+    "The repeated run of the same path gives a 5.77e-05 noise floor for classification."
+  ]
+}

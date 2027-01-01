@@ -1,0 +1,74 @@
+{
+  "artifact": "TensorRT FP32 detection evaluation on nuScenes val",
+  "date": "2027-01-01",
+  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
+  "software": "TensorRT 8.6.1 / PyTorch 1.13.1+cu117 / ONNX 1.13.1 / opset 17",
+  "repo_commit": "7888225",
+  "upstream_commit": "fbadea6",
+  "command": "python src/eval/eval_det_head_tensorrt.py",
+  "scope": "detection task only; mapping, motion and planning heads skipped",
+  "frames": 6019,
+  "baseline_source": "results/baseline_pytorch.json",
+  "detection_metrics": {
+    "NDS": 0.5246694300966375,
+    "mAP": 0.4177594484301143,
+    "mATE": 0.5645,
+    "mASE": 0.2758,
+    "mAOE": 0.5395,
+    "mAVE": 0.2717,
+    "mAAE": 0.1906
+  },
+  "comparison_with_baseline": {
+    "NDS": {
+      "tensorrt_fp32": 0.5246694300966375,
+      "pytorch_baseline": 0.5247,
+      "delta": -3.056990336258725e-05
+    },
+    "mAP": {
+      "tensorrt_fp32": 0.4177594484301143,
+      "pytorch_baseline": 0.4142,
+      "delta": 0.003559448430114298
+    },
+    "mATE": {
+      "tensorrt_fp32": 0.5645,
+      "pytorch_baseline": 0.557,
+      "delta": 0.007499999999999951
+    },
+    "mASE": {
+      "tensorrt_fp32": 0.2758,
+      "pytorch_baseline": 0.2765,
+      "delta": -0.0007000000000000339
+    },
+    "mAOE": {
+      "tensorrt_fp32": 0.5395,
+      "pytorch_baseline": 0.5312,
+      "delta": 0.008299999999999974
+    },
+    "mAVE": {
+      "tensorrt_fp32": 0.2717,
+      "pytorch_baseline": 0.2676,
+      "delta": 0.0040999999999999925
+    },
+    "mAAE": {
+      "tensorrt_fp32": 0.1906,
+      "pytorch_baseline": 0.1921,
+      "delta": -0.0015000000000000013
+    }
+  },
+  "nuscenes_raw": {
+    "nd_score": 0.5246694300966375,
+    "mean_ap": 0.4177594484301143,
+    "tp_errors": {
+      "trans_err": 0.5644839087029464,
+      "scale_err": 0.2757958680153303,
+      "orient_err": 0.5395409008239413,
+      "vel_err": 0.27171097019908597,
+      "attr_err": 0.19057129344289278
+    }
+  },
+  "notes": [
+    "The detection head runs entirely in TensorRT with the temporal state carried between frames.",
+    "The upstream cache is reproduced inside the graph: anchor projection, top-300 merge and top-600 cache.",
+    "The baseline is the official checkpoint evaluated with the upstream PyTorch path over the same 6019 frames."
+  ]
+}
