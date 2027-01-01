@@ -1,0 +1,75 @@
+{
+  "artifact": "det_head flash-attn to explicit MHA replacement check",
+  "date": "2027-01-01",
+  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
+  "software": "torch 1.13.1+cu117 / mmcv 1.7.1 / flash-attn 2.3.2",
+  "repo_commit": "22f189d",
+  "upstream_commit": "fbadea6",
+  "sample_index": 0,
+  "state": "empty first-frame state",
+  "replaced_layer_indices": [
+    4,
+    5,
+    11,
+    12,
+    18,
+    19,
+    25,
+    26,
+    32,
+    33
+  ],
+  "command": "python src/export/replace_flash_attention.py",
+  "explicit_mha_tensor": "outputs/reference/det_head_ref_explicit_mha.pt",
+  "outputs": {
+    "classification[-1]": [
+      1,
+      900,
+      10
+    ],
+    "prediction[-1]": [
+      1,
+      900,
+      11
+    ],
+    "quality[-1]": [
+      1,
+      900,
+      2
+    ],
+    "instance_feature": [
+      1,
+      900,
+      256
+    ],
+    "anchor_embed": [
+      1,
+      900,
+      256
+    ],
+    "instance_id": [
+      1,
+      900
+    ]
+  },
+  "max_abs_diff_flash_vs_explicit_same_process": {
+    "classification": 0.017207622528076172,
+    "prediction": 0.01662921905517578,
+    "quality": 0.004760026931762695,
+    "instance_feature": 0.017131686210632324,
+    "anchor_embed": 0.03755044937133789
+  },
+  "max_abs_diff_saved_reference_vs_explicit": {
+    "classification": 0.02846670150756836,
+    "prediction": 0.014338493347167969,
+    "quality": 0.006515145301818848,
+    "instance_feature": 0.01855122298002243,
+    "anchor_embed": 0.04069936275482178
+  },
+  "instance_id_equal": true,
+  "notes": [
+    "Explicit MHA uses standard Linear, MatMul, and Softmax; no flash-attn remains in det_head attention layers.",
+    "DAF still uses its custom CUDA op with atomicAdd, so output comparison uses tolerance.",
+    "Saved-reference comparison includes both explicit-MHA numerical difference and DAF run-to-run jitter."
+  ]
+}

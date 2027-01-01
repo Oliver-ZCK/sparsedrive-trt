@@ -1,0 +1,23 @@
+Command:
+  python src/export/replace_flash_attention.py
+
+Replaced flash-attn layer indices:
+  [4, 5, 11, 12, 18, 19, 25, 26, 32, 33]
+
+Flash-attn vs explicit MHA, same process, max_abs_diff:
+  classification: 0.017207622528076172
+  prediction: 0.01662921905517578
+  quality: 0.004760026931762695
+  instance_feature: 0.017131686210632324
+  anchor_embed: 0.03755044937133789
+  instance_id_equal: true
+
+Saved reference vs explicit MHA, max_abs_diff:
+  classification: 0.02846670150756836
+  prediction: 0.014338493347167969
+  quality: 0.006515145301818848
+  instance_feature: 0.01855122298002243
+  anchor_embed: 0.04069936275482178
+  instance_id_equal: true
+
+Explicit-MHA tensor: outputs/reference/det_head_ref_explicit_mha.pt
