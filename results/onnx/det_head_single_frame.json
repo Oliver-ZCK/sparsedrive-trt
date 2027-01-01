@@ -1,0 +1,136 @@
+{
+  "artifact": "single-frame detection-only det_head ONNX export",
+  "date": "2027-01-01",
+  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
+  "software": "torch 1.13.1+cu117 / mmcv 1.7.1 / onnx 1.13.1 / opset 17",
+  "repo_commit": "2fa0b53",
+  "upstream_commit": "fbadea6",
+  "sample_index": 0,
+  "state": "empty first-frame state; top600 cache and instance_id excluded",
+  "command": "python src/export/export_det_head_onnx.py",
+  "inputs": {
+    "img": [
+      1,
+      6,
+      3,
+      256,
+      704
+    ],
+    "projection_mat": [
+      1,
+      6,
+      4,
+      4
+    ],
+    "image_wh": [
+      1,
+      6,
+      2
+    ],
+    "timestamp": [
+      1
+    ]
+  },
+  "outputs": {
+    "classification": [
+      1,
+      900,
+      10
+    ],
+    "prediction": [
+      1,
+      900,
+      11
+    ],
+    "quality": [
+      1,
+      900,
+      2
+    ],
+    "instance_feature": [
+      1,
+      900,
+      256
+    ],
+    "anchor_embed": [
+      1,
+      900,
+      256
+    ]
+  },
+  "graph_transforms": {
+    "flash_attn_replaced": true,
+    "flash_attn_layer_indices": [
+      4,
+      5,
+      11,
+      12,
+      18,
+      19,
+      25,
+      26,
+      32,
+      33
+    ],
+    "refine_modules_patched": [
+      3,
+      10,
+      17,
+      24,
+      31,
+      38
+    ],
+    "feature_maps_format_tensorized": true,
+    "daf_registered_as_custom_op": true,
+    "daf_custom_nodes": 6,
+    "instance_bank_state": "empty first-frame branch"
+  },
+  "pytorch_original_vs_export_friendly": {
+    "classification": 0.016269207000732422,
+    "prediction": 0.02281045913696289,
+    "quality": 0.0047269463539123535,
+    "instance_feature": 0.01604139804840088,
+    "anchor_embed": 0.05914509296417236,
+    "note": "Difference includes explicit MHA numerical path and DAF atomicAdd jitter."
+  },
+  "onnx": {
+    "file": "outputs/onnx/det_head_single_frame.onnx",
+    "sha256": "6333cecc3f40c5a809edf100d51e87eb14f32626467a63a0f5717dd2f7265110",
+    "size_bytes": 135020250,
+    "size_mib": 128.77,
+    "opset_imports": [
+      {
+        "domain": "",
+        "version": 17
+      },
+      {
+        "domain": "sparsedrive",
+        "version": 1
+      }
+    ],
+    "node_count": 5465,
+    "custom_node_count": 6,
+    "key_op_counts": {
+      "MatMul": 283,
+      "Conv": 61,
+      "LayerNormalization": 157,
+      "Softmax": 16,
+      "deformable_aggregation": 6,
+      "Tile": 3,
+      "Atan": 0,
+      "Atan2": 0,
+      "ScatterND": 30
+    }
+  },
+  "pytorch_export_reference": {
+    "file": "outputs/onnx/det_head_single_frame_export_ref.pt",
+    "sha256": "c4a98d4cb16c0ff9a0a3fe23b26b03dc5e1f5c93e90a21082bf980a71694560d",
+    "size_bytes": 1929417
+  },
+  "onnxruntime_execution": {
+    "status": "expected failure",
+    "error": "sparsedrive:deformable_aggregation(-1) is not a registered function/op",
+    "reason": "pip ONNX Runtime has no sparsedrive custom-op backend",
+    "resolution": "DAF/TensorRT plugin milestone will provide executable backend"
+  }
+}

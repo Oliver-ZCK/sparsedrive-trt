@@ -1,0 +1,86 @@
+{
+  "artifact": "DeformableAggregation ONNX custom-op registration check",
+  "date": "2027-01-01",
+  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
+  "software": "torch 1.13.1+cu117 / mmcv 1.7.1 / onnx 1.13.1 / opset 17",
+  "repo_commit": "2fa0b53",
+  "upstream_commit": "fbadea6",
+  "command": "python src/export/export_daf_custom_op.py",
+  "input_shapes": {
+    "mc_ms_feat": [
+      1,
+      89760,
+      256
+    ],
+    "spatial_shape": [
+      6,
+      4,
+      2
+    ],
+    "scale_start_index": [
+      6,
+      4
+    ],
+    "sampling_location": [
+      1,
+      900,
+      13,
+      6,
+      2
+    ],
+    "weights": [
+      1,
+      900,
+      13,
+      6,
+      4,
+      8
+    ]
+  },
+  "onnx_output": "outputs/onnx/daf_custom_op.onnx",
+  "onnx_size_bytes": 602,
+  "opset_imports": [
+    {
+      "domain": "",
+      "version": 17
+    },
+    {
+      "domain": "sparsedrive",
+      "version": 1
+    }
+  ],
+  "custom_node": {
+    "domain": "sparsedrive",
+    "op_type": "deformable_aggregation",
+    "inputs": [
+      "mc_ms_feat",
+      "spatial_shape",
+      "scale_start_index",
+      "sampling_location",
+      "weights"
+    ],
+    "outputs": [
+      "aggregated_feature"
+    ]
+  },
+  "pytorch_ext_vs_registered_custom_op": {
+    "output_shape": [
+      1,
+      900,
+      256
+    ],
+    "max_abs_diff": 1.0728831468261792e-06,
+    "note": "Same CUDA kernel path; small variation comes from CUDA reduction order."
+  },
+  "onnxruntime_execution": {
+    "status": "expected failure",
+    "error": "[ONNXRuntimeError] : 1 : FAIL : Load model from outputs/onnx/daf_custom_op.onnx failed:Fatal error: sparsedrive:deformable_aggregation(-1) is not a registered function/op",
+    "reason": "The pip ONNX Runtime build has no sparsedrive custom-op plugin.",
+    "resolution": "Deferred to the DAF plugin milestone; TensorRT plugin is tracked separately."
+  },
+  "notes": [
+    "This validates that DeformableAggregation can be represented as a named ONNX custom op.",
+    "This does not yet validate ONNX Runtime execution because the custom op backend is absent.",
+    "TensorRT plugin implementation is deferred to the plugin milestone."
+  ]
+}

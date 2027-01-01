@@ -1,0 +1,31 @@
+Command:
+  python src/export/export_daf_custom_op.py
+
+Input shapes:
+  mc_ms_feat: [1, 89760, 256]
+  spatial_shape: [6, 4, 2]
+  scale_start_index: [6, 4]
+  sampling_location: [1, 900, 13, 6, 2]
+  weights: [1, 900, 13, 6, 4, 8]
+
+PyTorch extension vs registered custom op:
+  output_shape: [1, 900, 256]
+  max_abs_diff: 1.072883e-06
+
+ONNX export:
+  output: outputs/onnx/daf_custom_op.onnx
+  size_bytes: 602
+  opset_imports:
+    domain='', version=17
+    domain='sparsedrive', version=1
+  custom_node:
+    domain=sparsedrive
+    op_type=deformable_aggregation
+    inputs=['mc_ms_feat', 'spatial_shape', 'scale_start_index', 'sampling_location', 'weights']
+    outputs=['aggregated_feature']
+
+ONNX Runtime execution:
+  status: expected failure
+  error: [ONNXRuntimeError] : 1 : FAIL : Load model from outputs/onnx/daf_custom_op.onnx failed:Fatal error: sparsedrive:deformable_aggregation(-1) is not a registered function/op
+  reason: The pip ONNX Runtime build has no sparsedrive custom-op plugin.
+  resolution: Deferred to the DAF plugin milestone; TensorRT plugin is tracked separately.

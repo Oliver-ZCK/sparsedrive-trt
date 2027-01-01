@@ -1,0 +1,29 @@
+Command:
+  python src/export/export_det_head_onnx.py
+
+Graph transforms:
+  replaced flash-attn layers: [4, 5, 11, 12, 18, 19, 25, 26, 32, 33]
+  patched refine modules:     [3, 10, 17, 24, 31, 38]
+  feature_maps_format: tensorized
+  DAF: registered as sparsedrive::deformable_aggregation
+  state: empty first-frame branch
+
+PyTorch original vs export-friendly max_abs_diff:
+  classification: 0.016269207000732422
+  prediction: 0.02281045913696289
+  quality: 0.0047269463539123535
+  instance_feature: 0.01604139804840088
+  anchor_embed: 0.05914509296417236
+
+ONNX:
+  file: /home/oliver/projects/sparsedrive-trt/outputs/onnx/det_head_single_frame.onnx
+  sha256: 6333cecc3f40c5a809edf100d51e87eb14f32626467a63a0f5717dd2f7265110
+  size_bytes: 135020250
+  opset_imports: [{'domain': '', 'version': 17}, {'domain': 'sparsedrive', 'version': 1}]
+  node_count: 5465
+  custom_node_count: 6
+
+ONNX Runtime:
+  status: expected failure
+  error: sparsedrive:deformable_aggregation(-1) is not a registered function/op
+  reason: pip ONNX Runtime has no sparsedrive custom-op backend

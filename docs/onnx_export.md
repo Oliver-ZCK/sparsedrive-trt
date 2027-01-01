@@ -18,10 +18,10 @@
 | 1 | ResNet50 + FPN ONNX 导出 | 完成 | ONNX checker、ONNX Runtime 通过；与 PyTorch 对齐 |
 | 2 | det_head 单帧 PyTorch reference | 完成 | 固定一帧，保存 cls/reg/quality/instance_feature/anchor_embed |
 | 3 | flash-attn 替换为显式 MHA | 完成 | 与 reference 数值对齐；最大差异见 results/reference/det_head_explicit_mha.json |
-| 4 | DAF 导出路径 | 待做 | custom op 注册或明确 plugin 方案；数值对齐 |
-| 5 | `feature_maps_format`、`torch.tile`、`atan2`、in-place 改写 | 待做 | 无 graph break；数值对齐 |
+| 4 | DAF 导出路径 | 进行中 | 已注册 custom op 并完成 PyTorch CUDA 对齐；ORT custom-op 执行待插件阶段 |
+| 5 | `feature_maps_format`、`torch.tile`、`atan2`、in-place 改写 | 完成 | ONNX checker 通过；original vs export-friendly 数值对齐 |
 | 6 | 跨帧状态显式化 | 待做 | 状态输入/输出固定；单帧与跨帧分别对齐 |
-| 7 | detection-only ONNX 导出 | 待做 | checker、ONNX Runtime 通过 |
+| 7 | detection-only ONNX 导出 | 进行中 | ONNX checker 通过并生成完整图；ORT 执行待 custom-op 后端 |
 | 8 | 端到端检测输出对比 | 待做 | 与 PyTorch baseline 对齐 |
 
 ## 当前基准
@@ -31,7 +31,12 @@
 - det_head 单帧 reference 已保存：`outputs/reference/det_head_ref.pt`。
 - DAF custom op 使用 atomicAdd，重复运行存在数值抖动；后续对比需设置容差或多次运行。
 - flash-attn 已替换为显式 MHA，显式输出保存在：`outputs/reference/det_head_ref_explicit_mha.pt`。
-- 下一步：处理 DAF 导出路径。
+- DAF custom op ONNX 已保存：`outputs/onnx/daf_custom_op.onnx`。
+- PyTorch CUDA op 与注册 custom op 的 `max_abs_diff` 约 `1.07e-06`。
+- ORT custom-op 后端尚未实现，执行验证留到 plugin 阶段。
+- detection-only ONNX 已生成：`outputs/onnx/det_head_single_frame.onnx`（128.77 MiB）。
+- ONNX 图含 6 个 DAF custom nodes；无 `Atan/Atan2` 导出。
+- 下一步：接入跨帧状态显式化，或先实现 DAF plugin 完成执行验证。
 
 ## 暂不处理
 
