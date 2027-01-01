@@ -1,0 +1,26 @@
+{
+  "artifact": "TensorRT ONNX parse inspection",
+  "date": "2027-01-01",
+  "software": "TensorRT 8.6.1 / ONNX opset 17 / PyTorch 1.13.1",
+  "repo_commit": "884a982",
+  "upstream_commit": "fbadea6",
+  "command": "python src/trt/inspect_onnx_tensorrt.py",
+  "onnx": {
+    "file": "outputs/onnx/det_head_single_frame.onnx",
+    "sha256": "6333cecc3f40c5a809edf100d51e87eb14f32626467a63a0f5717dd2f7265110",
+    "size_bytes": 135020250
+  },
+  "parse_ok": false,
+  "failure": {
+    "op_type": "deformable_aggregation",
+    "domain": "sparsedrive",
+    "plugin_name": "deformable_aggregation",
+    "plugin_version": 1,
+    "error": "getPluginCreator could not find plugin: deformable_aggregation version: 1"
+  },
+  "notes": [
+    "TensorRT reaches the custom op and attempts plugin import, which confirms the ONNX custom-op representation is visible to TensorRT.",
+    "The pip TensorRT wheel provides runtime libraries but not the TensorRT SDK headers needed to compile a plugin.",
+    "Plugin implementation is the next milestone."
+  ]
+}

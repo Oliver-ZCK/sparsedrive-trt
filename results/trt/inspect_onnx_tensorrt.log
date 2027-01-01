@@ -1,0 +1,35 @@
+[01/01/2027-16:38:23] [TRT] [I] [MemUsageChange] Init CUDA: CPU +33, GPU +0, now: CPU 43, GPU 1290 (MiB)
+[01/01/2027-16:38:27] [TRT] [I] [MemUsageChange] Init builder kernel library: CPU +1473, GPU +268, now: CPU 1593, GPU 1558 (MiB)
+[01/01/2027-16:38:27] [TRT] [I] ----------------------------------------------------------------
+[01/01/2027-16:38:27] [TRT] [I] Input filename:   /home/oliver/projects/sparsedrive-trt/outputs/onnx/det_head_single_frame.onnx
+[01/01/2027-16:38:27] [TRT] [I] ONNX IR version:  0.0.8
+[01/01/2027-16:38:27] [TRT] [I] Opset version:    17
+[01/01/2027-16:38:27] [TRT] [I] Producer name:    pytorch
+[01/01/2027-16:38:27] [TRT] [I] Producer version: 1.13.1
+[01/01/2027-16:38:27] [TRT] [I] Domain:
+[01/01/2027-16:38:27] [TRT] [I] Model version:    0
+[01/01/2027-16:38:27] [TRT] [I] Doc string:
+[01/01/2027-16:38:27] [TRT] [I] ----------------------------------------------------------------
+[01/01/2027-16:38:27] [TRT] [W] onnx2trt_utils.cpp:374: Your ONNX model has been generated with INT64 weights, while TensorRT does not natively support INT64. Attempting to cast down to INT32.
+[01/01/2027-16:38:27] [TRT] [W] onnx2trt_utils.cpp:400: One or more weights outside the range of INT32 was clamped
+[01/01/2027-16:38:27] [TRT] [I] No importer registered for op: deformable_aggregation. Attempting to import as plugin.
+[01/01/2027-16:38:27] [TRT] [I] Searching for plugin: deformable_aggregation, plugin_version: 1, plugin_namespace:
+[01/01/2027-16:38:27] [TRT] [E] 3: getPluginCreator could not find plugin: deformable_aggregation version: 1
+[01/01/2027-16:38:27] [TRT] [E] ModelImporter.cpp:771: While parsing node number 939 [deformable_aggregation -> "/det_head/layers.0/deformable_aggregation_output_0"]:
+[01/01/2027-16:38:27] [TRT] [E] ModelImporter.cpp:772: --- Begin node ---
+[01/01/2027-16:38:27] [TRT] [E] ModelImporter.cpp:773: input: "/Cast_1_output_0"
+input: "/Reshape_10_output_0"
+input: "/Reshape_12_output_0"
+input: "/det_head/layers.0/Reshape_3_output_0"
+input: "/det_head/layers.0/Reshape_4_output_0"
+output: "/det_head/layers.0/deformable_aggregation_output_0"
+name: "/det_head/layers.0/deformable_aggregation"
+op_type: "deformable_aggregation"
+domain: "sparsedrive"
+
+[01/01/2027-16:38:27] [TRT] [E] ModelImporter.cpp:774: --- End node ---
+[01/01/2027-16:38:27] [TRT] [E] ModelImporter.cpp:777: ERROR: builtin_op_importers.cpp:5404 In function importFallbackPluginImporter:
+[8] Assertion failed: creator && "Plugin not found, are the plugin name, version, and namespace correct?"
+onnx: /home/oliver/projects/sparsedrive-trt/outputs/onnx/det_head_single_frame.onnx
+parse_ok: False
+error[0]: Assertion failed: creator && "Plugin not found, are the plugin name, version, and namespace correct?"

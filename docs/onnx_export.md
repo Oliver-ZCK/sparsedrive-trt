@@ -18,7 +18,7 @@
 | 1 | ResNet50 + FPN ONNX 导出 | 完成 | ONNX checker、ONNX Runtime 通过；与 PyTorch 对齐 |
 | 2 | det_head 单帧 PyTorch reference | 完成 | 固定一帧，保存 cls/reg/quality/instance_feature/anchor_embed |
 | 3 | flash-attn 替换为显式 MHA | 完成 | 与 reference 数值对齐；最大差异见 results/reference/det_head_explicit_mha.json |
-| 4 | DAF 导出路径 | 进行中 | 已注册 custom op 并完成 PyTorch CUDA 对齐；ORT custom-op 执行待插件阶段 |
+| 4 | DAF 导出路径 | 进行中 | 已注册 custom op；TensorRT 解析到达 plugin 查找，缺 plugin creator |
 | 5 | `feature_maps_format`、`torch.tile`、`atan2`、in-place 改写 | 完成 | ONNX checker 通过；original vs export-friendly 数值对齐 |
 | 6 | 跨帧状态显式化 | 完成 | PyTorch 显式状态恢复通过；两帧输出与 state shape 对齐 |
 | 7 | detection-only ONNX 导出 | 进行中 | ONNX checker 通过并生成完整图；ORT 执行待 custom-op 后端 |
@@ -34,6 +34,7 @@
 - DAF custom op ONNX 已保存：`outputs/onnx/daf_custom_op.onnx`。
 - PyTorch CUDA op 与注册 custom op 的 `max_abs_diff` 约 `1.07e-06`。
 - ORT custom-op 后端尚未实现，执行验证留到 plugin 阶段。
+- TensorRT 8.6.1 已能解析到 `sparsedrive::deformable_aggregation`，当前失败点为缺少同名 plugin creator；记录见 `results/trt/inspect_onnx_tensorrt.*`。
 - detection-only ONNX 已生成：`outputs/onnx/det_head_single_frame.onnx`（128.77 MiB）。
 - ONNX 图含 6 个 DAF custom nodes；无 `Atan/Atan2` 导出。
 - 两帧状态 reference 已保存：`outputs/reference/det_head_two_frame_ref.pt`。

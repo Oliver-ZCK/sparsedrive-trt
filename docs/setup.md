@@ -15,7 +15,8 @@
 | g++ | 11.5 | 见问题 2 |
 | onnx | 1.13.1 | ONNX 导出；配合 torch 1.13.1 / opset 17 |
 | onnxruntime | 1.15.1 | CPU 推理验证；见问题 5 |
-| patchelf | 0.18+ | 修复 onnxruntime 动态库的 executable stack；见问题 5 |
+| patchelf | 0.18+ | 修复 onnxruntime / TensorRT 动态库的 executable stack；见问题 5、6 |
+| TensorRT | 8.6.1 | ONNX 解析与后续 plugin；见问题 6 |
 
 ## 兼容性问题与解决
 
@@ -86,7 +87,28 @@ pip install onnx==1.13.1 onnxruntime==1.15.1
 python src/export/export_backbone_fpn.py
 ```
 
+### 6. TensorRT 动态库 executable stack 报错
+
+现象：`trt.Builder(logger)` 或 parser 初始化时报
+`libnvinfer_builder_resource.so.8.6.1: cannot enable executable stack as shared object requires: Invalid argument`。
+
+根因与问题 5 相同：动态库 `GNU_STACK` 标记为 `RWE`，WSL2 当前内核拒绝加载。
+处理：
+
+```bash
+find $CONDA_PREFIX/lib/python3.8/site-packages/tensorrt_libs -maxdepth 1 -name "*.so*" -exec patchelf --clear-execstack {} \;
+```
+
+运行前需将 TensorRT 与 torch 的动态库加入搜索路径：
+
+```bash
+export LD_LIBRARY_PATH=/usr/lib/wsl/lib:$CONDA_PREFIX/lib/python3.8/site-packages/torch/lib:$CONDA_PREFIX/lib/python3.8/site-packages/tensorrt_libs:$LD_LIBRARY_PATH
+```
+
+注意：pip `tensorrt` 包只提供运行时库，不提供编译 plugin 所需的 TensorRT SDK 头文件。
+
 ## 数据工作流记录
+
 
 - 大文件下载：aria2c 16 连接可达约 36 MB/s（pip 单线程约 2 MB/s）。
   同法用于 298 GB nuScenes 下载。
