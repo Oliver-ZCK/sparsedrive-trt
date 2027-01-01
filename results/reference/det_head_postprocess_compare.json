@@ -1,0 +1,88 @@
+{
+  "artifact": "det_head post-process comparison",
+  "baseline": "/home/oliver/projects/sparsedrive-trt/outputs/reference/det_head_ref.pt",
+  "converted": "/home/oliver/projects/sparsedrive-trt/outputs/onnx/det_head_single_frame_export_ref.pt",
+  "decoder": "SparseBox3DDecoder(num_output=300, instance_id=None)",
+  "baseline_shapes": {
+    "boxes_3d": [
+      300,
+      10
+    ],
+    "scores_3d": [
+      300
+    ],
+    "labels_3d": [
+      300
+    ]
+  },
+  "converted_shapes": {
+    "boxes_3d": [
+      300,
+      10
+    ],
+    "scores_3d": [
+      300
+    ],
+    "labels_3d": [
+      300
+    ]
+  },
+  "top300": {
+    "direct": {
+      "center_l2_mean": 9.194672584533691,
+      "center_l2_max": 105.20269012451172,
+      "size_rel_mean": 0.11460262537002563,
+      "size_rel_max": 6.431805610656738,
+      "yaw_abs_mean": 0.2592371106147766,
+      "yaw_abs_max": 3.1124894618988037,
+      "score_abs_mean": 1.9428107407293282e-05,
+      "score_abs_max": 0.00023517757654190063,
+      "label_mismatch_count": 43,
+      "label_mismatch_ratio": 0.1433333307504654
+    },
+    "matched": {
+      "center_l2_mean": 0.00030308039276860654,
+      "center_l2_max": 0.001752021606080234,
+      "size_rel_mean": 0.00014374610327649862,
+      "size_rel_max": 0.004498829133808613,
+      "yaw_abs_mean": 0.0008128674817271531,
+      "yaw_abs_max": 0.010487794876098633,
+      "score_abs_mean": 2.0097082597203553e-05,
+      "score_abs_max": 0.00023517757654190063,
+      "label_mismatch_count": 0,
+      "label_mismatch_ratio": 0.0
+    }
+  },
+  "top100": {
+    "direct": {
+      "center_l2_mean": 6.058315277099609,
+      "center_l2_max": 83.40230560302734,
+      "size_rel_mean": 0.11731278896331787,
+      "size_rel_max": 5.842807292938232,
+      "yaw_abs_mean": 0.18902941048145294,
+      "yaw_abs_max": 3.1124894618988037,
+      "score_abs_mean": 3.718441439559683e-05,
+      "score_abs_max": 0.00023517757654190063,
+      "label_mismatch_count": 12,
+      "label_mismatch_ratio": 0.11999999731779099
+    },
+    "matched": {
+      "center_l2_mean": 0.000249917502515018,
+      "center_l2_max": 0.0010213195346295834,
+      "size_rel_mean": 0.00011298703611828387,
+      "size_rel_max": 0.004498829133808613,
+      "yaw_abs_mean": 0.0005409980076365173,
+      "yaw_abs_max": 0.006635427474975586,
+      "score_abs_mean": 3.8061978557379916e-05,
+      "score_abs_max": 0.00023517757654190063,
+      "label_mismatch_count": 0,
+      "label_mismatch_ratio": 0.0
+    }
+  },
+  "notes": [
+    "Both outputs are decoded with instance_id=None to match the detection-only export contract.",
+    "Direct comparison is rank-based because the decoder sorts by score.",
+    "Matched comparison uses linear assignment on 3D box centers and is invariant to output order.",
+    "Residual differences include explicit-MHA numerical differences and DAF atomicAdd jitter."
+  ]
+}

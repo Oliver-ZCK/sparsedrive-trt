@@ -22,7 +22,7 @@
 | 5 | `feature_maps_format`、`torch.tile`、`atan2`、in-place 改写 | 完成 | ONNX checker 通过；original vs export-friendly 数值对齐 |
 | 6 | 跨帧状态显式化 | 完成 | PyTorch 显式状态恢复通过；两帧输出与 state shape 对齐 |
 | 7 | detection-only ONNX 导出 | 进行中 | ONNX checker 通过并生成完整图；ORT 执行待 custom-op 后端 |
-| 8 | 端到端检测输出对比 | 待做 | 与 PyTorch baseline 对齐 |
+| 8 | 端到端检测输出对比 | 完成（PyTorch 路径） | 后处理 matched box center 误差约 0.3mm；label mismatch 0；ONNX 执行待 plugin |
 
 ## 当前基准
 
@@ -39,7 +39,9 @@
 - 两帧状态 reference 已保存：`outputs/reference/det_head_two_frame_ref.pt`。
 - 显式状态恢复 reference 已保存：`outputs/reference/det_head_explicit_state_ref.pt`。
 - 显式恢复与自然缓存路径的 `max_abs_diff`：`classification=0.0074`、`prediction=0.0054`、`instance_feature=0.0153`、`anchor_embed=0.0159`；`instance_id` 完全一致。
-- 下一步：进入 DAF plugin / ORT custom-op 后端，或先做端到端检测输出对比。
+- PyTorch 后处理对比已完成：matched box center 误差均值约 `0.30mm`、最大约 `1.75mm`；label mismatch 为 `0`；score 差异约 `2e-5`。
+- 直接按排名对比会出现较大差异，原因是分数微小变化导致排序换位；matched 对比更能反映框本身的一致性。
+- 下一步：进入 DAF plugin / ORT custom-op 后端，完成真实 ONNX 执行验证。
 
 ## 暂不处理
 
