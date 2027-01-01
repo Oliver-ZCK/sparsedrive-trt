@@ -13,6 +13,9 @@
 | flash-attn | 2.3.2 | 预编译 wheel（源码编译需 20 分钟以上） |
 | nvcc | 11.7 | 须与 torch 的 CUDA 版本一致 |
 | g++ | 11.5 | 见问题 2 |
+| onnx | 1.13.1 | ONNX 导出；配合 torch 1.13.1 / opset 17 |
+| onnxruntime | 1.15.1 | CPU 推理验证；见问题 5 |
+| patchelf | 0.18+ | 修复 onnxruntime 动态库的 executable stack；见问题 5 |
 
 ## 兼容性问题与解决
 
@@ -48,6 +51,40 @@ nvcc 的 cudafe 前端将两者放入同一符号表，判定冲突。
 
 WSL2 的驱动库位于 `/usr/lib/wsl/lib/`，不在默认库路径。
 解决：`export LD_LIBRARY_PATH=/usr/lib/wsl/lib:$LD_LIBRARY_PATH`（已写入 scripts/eval.sh）。
+
+### 5. WSL2 下 onnxruntime 无法导入
+
+现象：
+
+```text
+ImportError: .../onnxruntime_pybind11_state.cpython-38-x86_64-linux-gnu.so:
+cannot enable executable stack as shared object requires: Invalid argument
+```
+
+根因：该动态库的 `GNU_STACK` 标记为 `RWE`，WSL2 当前内核拒绝加载。
+处理：
+
+```bash
+sudo apt-get install -y patchelf
+patchelf --clear-execstack \
+  $CONDA_PREFIX/lib/python3.8/site-packages/onnxruntime/capi/onnxruntime_pybind11_state.cpython-38-x86_64-linux-gnu.so
+```
+
+验证：
+
+```bash
+readelf -l $CONDA_PREFIX/lib/python3.8/site-packages/onnxruntime/capi/onnxruntime_pybind11_state.cpython-38-x86_64-linux-gnu.so | grep -A1 GNU_STACK
+python -c 'import onnxruntime as ort; print(ort.__version__)'
+```
+
+`GNU_STACK` 应从 `RWE` 变为 `RW`。重装 onnxruntime 会覆盖该动态库，需重新执行。
+
+ONNX 导出依赖安装：
+
+```bash
+pip install onnx==1.13.1 onnxruntime==1.15.1
+python src/export/export_backbone_fpn.py
+```
 
 ## 数据工作流记录
 
