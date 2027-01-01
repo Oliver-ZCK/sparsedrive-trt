@@ -1,0 +1,64 @@
+Command:
+  python src/export/reference_det_head.py --output /tmp/ref_a.pt
+  python src/export/reference_det_head.py --output /tmp/ref_b.pt
+
+Reference tensor: outputs/reference/det_head_ref.pt
+SHA256: c7c2ac37989d1851519e557687db2b76b0b0246b96fad441e3118e56417fd721
+
+Output shapes:
+  classification[-1]: [1, 900, 10]
+  prediction[-1]: [1, 900, 11]
+  quality[-1]: [1, 900, 2]
+  instance_feature: [1, 900, 256]
+  anchor_embed: [1, 900, 256]
+  instance_id: [1, 900]
+
+DAF run-to-run max_abs_diff:
+  classification: 0.014142513275146484
+  prediction: 0.01590871810913086
+  quality: 0.003174111247062683
+  instance_feature: 0.012089550495147705
+  anchor_embed: 0.03551466763019562
+  instance_id_equal: True
+
+Stats for reference run A:
+  classification[-1]: {'shape': [1, 900, 10], 'dtype': 'torch.float32', 'min': -8.819889068603516, 'max': 1.073899745941162, 'mean': -5.3596086502075195, 'std': 0.9299263954162598}
+  prediction[-1]: {'shape': [1, 900, 11], 'dtype': 'torch.float32', 'min': -56.061065673828125, 'max': 55.24110412597656, 'mean': -0.4472518563270569, 'std': 10.560823440551758}
+  quality[-1]: {'shape': [1, 900, 2], 'dtype': 'torch.float32', 'min': -1.453777551651001, 'max': 3.860839605331421, 'mean': 0.07952332496643066, 'std': 0.6648070216178894}
+  instance_feature: {'shape': [1, 900, 256], 'dtype': 'torch.float32', 'min': -4.489457607269287, 'max': 3.883822202682495, 'mean': -0.0002692275447770953, 'std': 0.8967635035514832}
+  anchor_embed: {'shape': [1, 900, 256], 'dtype': 'torch.float32', 'min': -1.4614933729171753, 'max': 7.185145378112793, 'mean': 0.04053262248635292, 'std': 0.9661255478858948}
+  instance_id: {'shape': [1, 900], 'dtype': 'torch.int64', 'min': 0, 'max': 899}
+
+Raw run A log:
+/home/oliver/miniconda3/envs/sparsedrive/lib/python3.8/site-packages/mmcv/__init__.py:20: UserWarning: On January 1, 2023, MMCV will release v2.0.0, in which it will remove components related to the training process and add a data transformation module. In addition, it will rename the package names mmcv to mmcv-lite and mmcv-full to mmcv. See https://github.com/open-mmlab/mmcv/blob/master/docs/en/compatibility.md for more details.
+  warnings.warn(
+/home/oliver/miniconda3/envs/sparsedrive/lib/python3.8/site-packages/mmdet/models/backbones/resnet.py:401: UserWarning: DeprecationWarning: pretrained is deprecated, please use "init_cfg" instead
+  warnings.warn('DeprecationWarning: pretrained is deprecated, '
+Use flash_attn_varlen_kvpacked_func
+{'version': 'v1.0-trainval'}
+load checkpoint from local path: /home/oliver/projects/SparseDrive/ckpt/sparsedrive_stage2.pth
+Saved reference: /tmp/ref_a.pt
+sample_index: 0
+  classification: (1, 900, 10)
+  prediction: (1, 900, 11)
+  quality: (1, 900, 2)
+  instance_feature: (1, 900, 256)
+  anchor_embed: (1, 900, 256)
+  instance_id: (1, 900)
+
+Raw run B log:
+/home/oliver/miniconda3/envs/sparsedrive/lib/python3.8/site-packages/mmcv/__init__.py:20: UserWarning: On January 1, 2023, MMCV will release v2.0.0, in which it will remove components related to the training process and add a data transformation module. In addition, it will rename the package names mmcv to mmcv-lite and mmcv-full to mmcv. See https://github.com/open-mmlab/mmcv/blob/master/docs/en/compatibility.md for more details.
+  warnings.warn(
+/home/oliver/miniconda3/envs/sparsedrive/lib/python3.8/site-packages/mmdet/models/backbones/resnet.py:401: UserWarning: DeprecationWarning: pretrained is deprecated, please use "init_cfg" instead
+  warnings.warn('DeprecationWarning: pretrained is deprecated, '
+Use flash_attn_varlen_kvpacked_func
+{'version': 'v1.0-trainval'}
+load checkpoint from local path: /home/oliver/projects/SparseDrive/ckpt/sparsedrive_stage2.pth
+Saved reference: /tmp/ref_b.pt
+sample_index: 0
+  classification: (1, 900, 10)
+  prediction: (1, 900, 11)
+  quality: (1, 900, 2)
+  instance_feature: (1, 900, 256)
+  anchor_embed: (1, 900, 256)
+  instance_id: (1, 900)

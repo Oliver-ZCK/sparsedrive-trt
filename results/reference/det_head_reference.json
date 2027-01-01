@@ -1,0 +1,317 @@
+{
+  "artifact": "SparseDrive-S det_head single-frame PyTorch reference",
+  "date": "2027-01-01",
+  "hardware": "NVIDIA GeForce RTX 4070 Ti SUPER, 16376 MiB",
+  "software": "torch 1.13.1+cu117 / mmcv 1.7.1 / flash-attn 2.3.2",
+  "repo_commit": "8be6cd4",
+  "upstream_commit": "fbadea6",
+  "config": "projects/configs/sparsedrive_small_stage2.py",
+  "checkpoint": "ckpt/sparsedrive_stage2.pth",
+  "sample_index": 0,
+  "state": "empty first-frame state",
+  "precision": "official eval path with wrap_fp16_model; flash-attn fp16",
+  "command": "python src/export/reference_det_head.py --output /tmp/ref_a.pt",
+  "reference_tensor": "outputs/reference/det_head_ref.pt",
+  "reference_sha256": "c7c2ac37989d1851519e557687db2b76b0b0246b96fad441e3118e56417fd721",
+  "outputs": {
+    "classification[-1]": [
+      1,
+      900,
+      10
+    ],
+    "prediction[-1]": [
+      1,
+      900,
+      11
+    ],
+    "quality[-1]": [
+      1,
+      900,
+      2
+    ],
+    "instance_feature": [
+      1,
+      900,
+      256
+    ],
+    "anchor_embed": [
+      1,
+      900,
+      256
+    ],
+    "instance_id": [
+      1,
+      900
+    ]
+  },
+  "stats": {
+    "classification": [
+      {
+        "shape": [
+          1,
+          900,
+          10
+        ],
+        "dtype": "torch.float32",
+        "min": -9.144086837768555,
+        "max": 0.5023589134216309,
+        "mean": -5.496551036834717,
+        "std": 1.2425178289413452
+      },
+      {
+        "shape": [
+          1,
+          900,
+          10
+        ],
+        "dtype": "torch.float32",
+        "min": -7.957121849060059,
+        "max": -0.3676295280456543,
+        "mean": -5.431875228881836,
+        "std": 0.9527763724327087
+      },
+      {
+        "shape": [
+          1,
+          900,
+          10
+        ],
+        "dtype": "torch.float32",
+        "min": -7.678323745727539,
+        "max": 0.8249340057373047,
+        "mean": -5.416662216186523,
+        "std": 0.8408841490745544
+      },
+      {
+        "shape": [
+          1,
+          900,
+          10
+        ],
+        "dtype": "torch.float32",
+        "min": -8.317959785461426,
+        "max": 1.7109622955322266,
+        "mean": -5.589367389678955,
+        "std": 0.9600390791893005
+      },
+      {
+        "shape": [
+          1,
+          900,
+          10
+        ],
+        "dtype": "torch.float32",
+        "min": -8.335442543029785,
+        "max": 1.6600914001464844,
+        "mean": -5.549397945404053,
+        "std": 1.0067296028137207
+      },
+      {
+        "shape": [
+          1,
+          900,
+          10
+        ],
+        "dtype": "torch.float32",
+        "min": -8.819889068603516,
+        "max": 1.073899745941162,
+        "mean": -5.3596086502075195,
+        "std": 0.9299263954162598
+      }
+    ],
+    "prediction": [
+      {
+        "shape": [
+          1,
+          900,
+          11
+        ],
+        "dtype": "torch.float32",
+        "min": -55.05585479736328,
+        "max": 54.50565719604492,
+        "mean": -0.14512048661708832,
+        "std": 10.240428924560547
+      },
+      {
+        "shape": [
+          1,
+          900,
+          11
+        ],
+        "dtype": "torch.float32",
+        "min": -55.60151672363281,
+        "max": 55.11525344848633,
+        "mean": -0.3468210995197296,
+        "std": 10.442924499511719
+      },
+      {
+        "shape": [
+          1,
+          900,
+          11
+        ],
+        "dtype": "torch.float32",
+        "min": -55.99147415161133,
+        "max": 55.022132873535156,
+        "mean": -0.3886629343032837,
+        "std": 10.484406471252441
+      },
+      {
+        "shape": [
+          1,
+          900,
+          11
+        ],
+        "dtype": "torch.float32",
+        "min": -55.99534606933594,
+        "max": 55.07023620605469,
+        "mean": -0.3894383907318115,
+        "std": 10.504993438720703
+      },
+      {
+        "shape": [
+          1,
+          900,
+          11
+        ],
+        "dtype": "torch.float32",
+        "min": -56.067848205566406,
+        "max": 55.24284362792969,
+        "mean": -0.3903551995754242,
+        "std": 10.530938148498535
+      },
+      {
+        "shape": [
+          1,
+          900,
+          11
+        ],
+        "dtype": "torch.float32",
+        "min": -56.061065673828125,
+        "max": 55.24110412597656,
+        "mean": -0.4472518563270569,
+        "std": 10.560823440551758
+      }
+    ],
+    "quality": [
+      {
+        "shape": [
+          1,
+          900,
+          2
+        ],
+        "dtype": "torch.float32",
+        "min": -2.001185417175293,
+        "max": 4.6122283935546875,
+        "mean": -0.1098981648683548,
+        "std": 0.6919535994529724
+      },
+      {
+        "shape": [
+          1,
+          900,
+          2
+        ],
+        "dtype": "torch.float32",
+        "min": -1.4365922212600708,
+        "max": 4.606926441192627,
+        "mean": -0.018265867605805397,
+        "std": 0.6560109257698059
+      },
+      {
+        "shape": [
+          1,
+          900,
+          2
+        ],
+        "dtype": "torch.float32",
+        "min": -1.8799608945846558,
+        "max": 3.8926939964294434,
+        "mean": -0.08376584202051163,
+        "std": 0.686038076877594
+      },
+      {
+        "shape": [
+          1,
+          900,
+          2
+        ],
+        "dtype": "torch.float32",
+        "min": -1.7489328384399414,
+        "max": 5.23728609085083,
+        "mean": 0.0166939590126276,
+        "std": 0.7426011562347412
+      },
+      {
+        "shape": [
+          1,
+          900,
+          2
+        ],
+        "dtype": "torch.float32",
+        "min": -2.134308338165283,
+        "max": 4.023787975311279,
+        "mean": -0.07527647912502289,
+        "std": 0.8561961054801941
+      },
+      {
+        "shape": [
+          1,
+          900,
+          2
+        ],
+        "dtype": "torch.float32",
+        "min": -1.453777551651001,
+        "max": 3.860839605331421,
+        "mean": 0.07952332496643066,
+        "std": 0.6648070216178894
+      }
+    ],
+    "instance_feature": {
+      "shape": [
+        1,
+        900,
+        256
+      ],
+      "dtype": "torch.float32",
+      "min": -4.489457607269287,
+      "max": 3.883822202682495,
+      "mean": -0.0002692275447770953,
+      "std": 0.8967635035514832
+    },
+    "anchor_embed": {
+      "shape": [
+        1,
+        900,
+        256
+      ],
+      "dtype": "torch.float32",
+      "min": -1.4614933729171753,
+      "max": 7.185145378112793,
+      "mean": 0.04053262248635292,
+      "std": 0.9661255478858948
+    },
+    "instance_id": {
+      "shape": [
+        1,
+        900
+      ],
+      "dtype": "torch.int64",
+      "min": 0,
+      "max": 899
+    }
+  },
+  "daf_run_to_run_jitter": {
+    "classification": 0.014142513275146484,
+    "prediction": 0.01590871810913086,
+    "quality": 0.003174111247062683,
+    "instance_feature": 0.012089550495147705,
+    "anchor_embed": 0.03551466763019562,
+    "instance_id_equal": true
+  },
+  "notes": [
+    "DAF custom op uses atomicAdd; repeated runs are not bit-exact.",
+    "The .pt tensor is under outputs/ and ignored by git; this JSON is the tracked record.",
+    "Use tolerance or multiple runs when comparing later export stages."
+  ]
+}
